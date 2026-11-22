@@ -1,0 +1,69 @@
+{
+  "id": "the-rim-remembers",
+  "order": 10,
+  "name": "The Rim Remembers",
+  "kind": "modpack",
+  "game": {
+    "en": "RimWorld 1.6",
+    "uk": "RimWorld 1.6",
+    "ru": "RimWorld 1.6"
+  },
+  "status": "released",
+  "version": {
+    "en": "Steam collection, 78 mods",
+    "uk": "колекція Steam, 78 модів",
+    "ru": "коллекция Steam, 78 модов"
+  },
+  "page": true,
+  "ludeon": true,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3844285048"
+    }
+  ],
+  "image": "assets/the-rim-remembers/cover.jpg",
+  "summary": {
+    "en": "A themed RimWorld 1.6 collection of 78 mods: a world built from ruins. Dig, restore, walk, remember.",
+    "uk": "Тематична колекція для RimWorld 1.6 на 78 модів: світ, збудований із руїн. Копай, лагодь, ходи, пам'ятай.",
+    "ru": "Тематическая коллекция для RimWorld 1.6 на 78 модов: мир, построенный из руин. Копай, чини, ходи, помни."
+  },
+  "details": {
+    "en": [
+      "At its core are 8 of my mods: Ancient Restoration, Seamless World, Ancestral Ruins, Told Twice, Trodden Trails, Challenges & Wagers, Shelf Life and Rinse & Repeat. Around them are 70 mods by other authors about the same world: dead cities, wrecks, ancient loot, caravans and everyday survival.",
+      "What is left out on purpose: crossovers with other games and films, end-game power creep and borrowed soundtracks. The best things come from the ruins, not from the workbench.",
+      "The collection is for RimWorld 1.6. Our mods also run on 1.7, but some of the others are not updated for 1.7 yet. Sort the mod list before you play, for example with RimSort or the game's own auto-sort."
+    ],
+    "uk": [
+      "В основі 8 моїх модів: Ancient Restoration, Seamless World, Ancestral Ruins, Told Twice, Trodden Trails, Challenges & Wagers, Shelf Life і Rinse & Repeat. Навколо них 70 модів інших авторів про той самий світ: мертві міста, рештки машин, здобич стародавніх, каравани й побут виживальника.",
+      "Чого тут свідомо немає: кросоверів з іншими іграми й фільмами, перекачування під кінець гри та чужих саундтреків. Найкраще приходить із руїн, а не з верстата.",
+      "Колекція для RimWorld 1.6. Наші моди працюють і на 1.7, але частину інших під 1.7 ще не оновлено. Перед грою відсортуйте список модів, наприклад RimSort або автосортуванням у грі."
+    ],
+    "ru": [
+      "В основе 8 моих модов: Ancient Restoration, Seamless World, Ancestral Ruins, Told Twice, Trodden Trails, Challenges & Wagers, Shelf Life и Rinse & Repeat. Вокруг них 70 модов других авторов про тот же мир: мёртвые города, остовы машин, добыча древних, караваны и быт выживальщика.",
+      "Чего здесь сознательно нет: кроссоверов с другими играми и фильмами, перекача под конец игры и чужих саундтреков. Лучшее приходит из руин, а не с верстака.",
+      "Коллекция для RimWorld 1.6. Наши моды работают и на 1.7, но часть остальных под 1.7 ещё не обновлена. Перед игрой отсортируйте список модов, например RimSort или автосортировкой в игре."
+    ]
+  },
+  "plans": {
+    "en": [
+      "Ancient Strata, a mod about digging through the layers under the ruins, joins the collection when it comes out."
+    ],
+    "uk": [
+      "Ancient Strata, мод про розкопки шарів під руїнами, увійде до колекції, коли вийде."
+    ],
+    "ru": [
+      "Ancient Strata, мод о раскопках слоёв под руинами, войдёт в коллекцию, когда выйдет."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/the-rim-remembers/cover.jpg",
+      "caption": {
+        "en": "The collection cover, put together from the previews of our mods.",
+        "uk": "Обкладинка колекції, складена з прев'ю наших модів.",
+        "ru": "Обложка коллекции, собранная из превью наших модов."
+      }
+    }
+  ]
+}
