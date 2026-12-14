@@ -1,0 +1,55 @@
+{
+  "id": "zedzone-mod-translation",
+  "order": 99,
+  "name": "ZED ZONE Mod Translation",
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": "1.1.2",
+  "workshopId": "3856341760",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856341760"
+    }
+  ],
+  "summary": {
+    "en": "Translates Chinese ZED ZONE mods into English and Russian right in the game: item names and descriptions, and the buttons, menus and tooltips of DLL mods.",
+    "uk": "Перекладає китайські моди ZED ZONE англійською та російською просто в грі: назви й описи предметів, а ще кнопки, меню й підказки DLL-модів.",
+    "ru": "Переводит китайские моды ZED ZONE на английский и русский прямо в игре: названия и описания предметов, а ещё кнопки, меню и подсказки DLL-модов."
+  },
+  "details": {
+    "en": [
+      "Items from 168 mods and the windows of 79 code mods, from the most popular ones on the Workshop. The language follows the game settings.",
+      "Authors' files stay untouched. Mods that already ship their own language keep it, and unsubscribing brings the original texts back.",
+      "Translated by AI and proofread in several passes; game terms follow the official localization."
+    ],
+    "uk": [
+      "Предмети зі 168 модів і вікна 79 код-модів, з найпопулярніших у Майстерні. Мова береться з налаштувань гри.",
+      "Файли авторів не змінюються. Моди, що вже мають свою мову, лишаються з нею, а після відписки повертаються оригінальні тексти.",
+      "Переклад зробили нейромережі й вичитали в кілька проходів; терміни звірені з офіційною локалізацією гри."
+    ],
+    "ru": [
+      "Предметы из 168 модов и окна 79 код-модов, из самых популярных в Мастерской. Язык берётся из настроек игры.",
+      "Файлы авторов не меняются. Моды, у которых есть свой язык, остаются с ним, а после отписки возвращаются оригинальные тексты.",
+      "Перевод сделан нейросетями и вычитан в несколько проходов; термины сверены с официальной локализацией игры."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zedzone-mod-translation/01-header.jpg",
+      "caption": {
+        "en": "Workshop cover.",
+        "uk": "Обкладинка в Майстерні.",
+        "ru": "Обложка в Мастерской."
+      }
+    }
+  ],
+  "image": "assets/zedzone-mod-translation/01-header.jpg"
+}
