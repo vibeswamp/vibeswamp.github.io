@@ -4,12 +4,12 @@
   "name": "Challenges & Wagers",
   "kind": "mod",
   "game": {
-    "en": "RimWorld 1.7",
-    "uk": "RimWorld 1.7",
-    "ru": "RimWorld 1.7"
+    "en": "RimWorld 1.7 and 1.6",
+    "uk": "RimWorld 1.7 і 1.6",
+    "ru": "RimWorld 1.7 и 1.6"
   },
   "status": "released",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "workshopId": "3834851829",
   "page": true,
   "ludeon": true,
