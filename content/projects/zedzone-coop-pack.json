@@ -1,0 +1,62 @@
+{
+  "id": "zedzone-coop-pack",
+  "order": 10.5,
+  "name": {
+    "en": "Before Dark: ZED ZONE co-op",
+    "uk": "До темноти встигнемо",
+    "ru": "До темноты успеем"
+  },
+  "kind": "modpack",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "Steam collection, 32 mods",
+    "uk": "колекція Steam, 32 моди",
+    "ru": "коллекция Steam, 32 мода"
+  },
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856659282"
+    }
+  ],
+  "summary": {
+    "en": "A ZED ZONE co-op collection of 32 mods for those who always spot one more garage on the way home.",
+    "uk": "Кооп-колекція для ZED ZONE на 32 моди для тих, хто дорогою додому завжди помічає ще один гараж.",
+    "ru": "Кооп-коллекция для ZED ZONE на 32 мода для тех, кто по дороге домой всегда замечает ещё один гараж."
+  },
+  "details": {
+    "en": [
+      "In the morning you catch the camp's signal on the radio, take a quest, call your companions and drive down a broken road. By evening one of you welds a roof rack from scrap and the other runs power to the workshop.",
+      "Five of the mods are mine: ZED ZONE Mod Translation, which translates the Chinese mods, and four new ones from 15 December: ZED Quiet Start, ZED Clear Roofs, ZED Atlas and ZED Sync, which checks that both players have the same mods.",
+      "To start together, both players subscribe to everything, run install.cmd of Code Mod Loader once and compare the ZED Sync codes in the main menu. A test on two PCs is still ahead."
+    ],
+    "uk": [
+      "Зранку ловите по рації сигнал із табору, берете завдання, кличете супутників і їдете розбитою дорогою. Надвечір один варить із брухту багажник на дах, другий тягне світло в майстерню.",
+      "П'ять модів мої: ZED ZONE Mod Translation, що перекладає китайські моди, і чотири нові від 15 грудня: ZED Quiet Start, ZED Clear Roofs, ZED Atlas і ZED Sync, що перевіряє, чи однакові моди в обох гравців.",
+      "Щоб почати вдвох, обидва підписуються на все, один раз запускають install.cmd із Code Mod Loader і звіряють коди ZED Sync у головному меню. Перевірка на двох ПК ще попереду."
+    ],
+    "ru": [
+      "Утром ловите по рации сигнал из лагеря, берёте задание, зовёте спутников и катите по разбитой дороге. К вечеру один варит из лома багажник на крышу, второй тянет свет в мастерскую.",
+      "Пять модов мои: ZED ZONE Mod Translation, который переводит китайские моды, и четыре новых от 15 декабря: «Тихий старт», «Прозрачные крыши», «Атлас сборки» и ZED Sync, который сверяет моды у обоих игроков.",
+      "Чтобы начать вдвоём, оба подписываются на всё, один раз запускают install.cmd из Code Mod Loader и сверяют коды ZED Sync в главном меню. Проверка на двух ПК ещё впереди."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zedzone-coop-pack/cover.jpg",
+      "caption": {
+        "en": "Collection cover, drawn by a neural network.",
+        "uk": "Обкладинка колекції, намальована нейромережею.",
+        "ru": "Обложка коллекции, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zedzone-coop-pack/cover.jpg"
+}

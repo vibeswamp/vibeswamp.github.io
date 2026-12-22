@@ -26,6 +26,8 @@ function moduleUrl(name, dependencies) {
   return sourceAssetUrl(name, source);
 }
 const siteStyles = sourceAssetUrl("style.css");
+const siteScript = sourceAssetUrl("site.js");
+const petScript = sourceAssetUrl("pet.js");
 // The clicker (its own chat): every module is versioned so a cached copy cannot mix an old engine with a new save.
 const swampEngine = sourceAssetUrl("swamp/engine.mjs");
 const swampSave = moduleUrl("swamp/save.mjs", { "./engine.mjs": swampEngine });
@@ -386,16 +388,19 @@ if(!w&&"${lang}"==="en"){var n=navigator.languages||[navigator.language||""];for
 if(w&&w!=="${lang}")location.replace(a[w]+location.hash);}catch(e){}})();</script>`;
 }
 
-function layout({ lang, paths, title, description, body, jsonld, image, current = "", page = "" }) {
+const OG_LOCALE = { en: "en_US", uk: "uk_UA", ru: "ru_RU" };
+
+function layout({ lang, paths, title, description, body, jsonld, image = `brand/share/home-${lang}.jpg`, current = "", page = "", ogType = "website" }) {
   const t = site.strings[lang];
   const path = paths[lang];
   const P = prefix(lang);
   const stroll = page === "page-swamp";
+  // Mods first: that is what people come for. The rest goes from finished work to extras.
   const nav = [
-    ["creative", sectionUrl(lang, "creative"), t.navCreative],
     ["mods", sectionUrl(lang, "mods"), t.navMods],
     ["games", sectionUrl(lang, "games"), t.navGames],
     ["packs", sectionUrl(lang, "packs"), t.navPacks],
+    ["creative", sectionUrl(lang, "creative"), t.navCreative],
     ["blog", blogUrl(lang), t.navBlog],
     ["support", sectionUrl(lang, "support"), t.navSupport],
   ];
@@ -413,10 +418,15 @@ ${langPick(lang, paths)}
 ${site.languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${site.baseUrl}${paths[l]}">`).join("\n")}
 <link rel="alternate" hreflang="x-default" href="${site.baseUrl}${paths.en}">
 <link rel="alternate" type="application/atom+xml" title="${esc(`${site.name}: ${t.blog}`)}" href="${feedUrl(lang)}">
+<meta property="og:site_name" content="${esc(site.name)}">
+<meta property="og:type" content="${ogType}">
+<meta property="og:locale" content="${OG_LOCALE[lang]}">
+${site.languages.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`).join("\n")}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${site.baseUrl}${path}">
-${image ? `<meta property="og:image" content="${site.baseUrl}/${esc(String(image).replace(/^\/+/, ""))}">\n` : ""}${String(image ?? "").startsWith("brand/share/") ? `<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n` : ""}<link rel="icon" href="/favicon.png" type="image/png">
+${image ? `<meta property="og:image" content="${site.baseUrl}/${esc(String(image).replace(/^\/+/, ""))}">\n` : ""}${String(image ?? "").startsWith("brand/share/") ? `<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n` : ""}<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
+<link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${["overpass", "bitter"].map((f) => `<link rel="preload" href="/fonts/${f}-${lang === "en" ? "latin" : "cyrillic"}.woff2" as="font" type="font/woff2" crossorigin>`).join("\n")}
 <link rel="stylesheet" href="${siteStyles}">
@@ -476,8 +486,8 @@ ${site.languages.filter((l) => l !== lang).map((l) => `<li><a href="${paths[l]}"
 <div class="prints" aria-hidden="true"></div>
 ${radio(lang)}
 <script type="application/json" id="tracks">${JSON.stringify(tracksFor(lang)).replace(/</g, "\\u003c")}</script>
-<script src="/site.js" defer></script>${stroll ? `\n<script type="module" src="${strollScript}"></script>` : ""}
-${page === "page-swamp" ? `<script type="module" src="${clickerScript}"></script>` : ""}${page === "page-creative" ? '<script src="/pet.js" defer></script>' : ""}
+<script src="${siteScript}" defer></script>${stroll ? `\n<script type="module" src="${strollScript}"></script>` : ""}
+${page === "page-swamp" ? `<script type="module" src="${clickerScript}"></script>` : ""}${page === "page-creative" ? `<script src="${petScript}" defer></script>` : ""}
 </body>
 </html>
 `;
@@ -519,7 +529,7 @@ function kfPanel(lang, p, { page = false } = {}) {
 <div class="kf-themes" role="group" aria-label="${esc(t.kfThemes)}"><span class="kf-thname" aria-hidden="true">${esc(names.neon)}</span>${KF_THEMES.map((th) => `<button type="button" class="kf-th kf-th-${th}" data-kf-theme="${th}" aria-pressed="${th === "neon"}" aria-label="${esc(names[th])}" title="${esc(names[th])}"><span class="kf-sw" aria-hidden="true"></span></button>`).join("")}</div></div>
 <div class="kf-screen">
 <p class="kf-pitch">${esc(tr(k.pitch, lang))}</p>
-<ol class="kf-secs">${secs.map((s, i) => `<li><button type="button" class="kf-sec" data-i="${i}" aria-pressed="${i === 0}"><span class="kf-n num">${String(i + 1).padStart(2, "0")}</span> ${esc(s.n)}</button></li>`).join("")}</ol>
+<ol class="kf-secs">${secs.map((s, i) => `<li><button type="button" class="kf-sec" data-i="${i}" aria-pressed="${i === 0}">${esc(s.n)}</button></li>`).join("")}</ol>
 <p class="kf-sec-text">${esc(secs[0].x)}</p>
 <div class="kf-radio"><span class="kf-on">${esc(t.kfOnAir)}</span><p class="kf-line">${esc(data.radio[0])}</p></div>
 <p class="kf-tip"><span class="kf-tip-h">${esc(t.kfTip)}:</span> <span class="kf-tip-t">${esc(data.tips[0])}</span></p>
@@ -529,6 +539,31 @@ function kfPanel(lang, p, { page = false } = {}) {
 <p class="kf-note">${esc(t.kfNote)}</p>
 <script type="application/json" class="kf-data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
 </div>`;
+}
+
+// Two small things to try with real pictures from the mods: repair a find (Ancient Restoration) and drag the same
+// world map from «before» to «after» (Trodden Trails). Without scripts the repair block stays hidden.
+function demoBlock(lang, p) {
+  const t = site.strings[lang];
+  if (p.id === "ancient-restoration") {
+    const d = t.fixer;
+    let at = 0;
+    const items = d.items.map((x) => ({ name: x.name, stages: x.stages, from: (at += x.stages.length) - x.stages.length }));
+    return `<div class="fixer" role="group" aria-label="${esc(d.label)}" data-items="${esc(JSON.stringify(items))}" data-total="${at}" hidden>
+<span class="fixer-pic" style="--n: ${at}; --i: 0" aria-hidden="true"></span>
+<div class="fixer-side"><p class="fixer-name">${esc(items[0].name)}</p><p class="fixer-stage" aria-live="polite">${esc(items[0].stages[0])}</p><p class="fixer-dots" aria-hidden="true"></p>
+<button type="button" class="button fixer-go" data-go="${esc(d.go)}" data-next="${esc(d.next)}">${esc(d.go)}</button></div>
+<p class="fixer-note">${esc(d.note)}</p>
+</div>`;
+  }
+  if (p.id === "trodden-trails") {
+    const d = t.trailDemo;
+    return `<figure class="trail-demo" style="--x: 50%">
+<div class="trail-pics"><img src="/assets/trodden-trails/demo-before.webp" width="960" height="720" alt="" loading="lazy" decoding="async"><img class="trail-after" src="/assets/trodden-trails/demo-after.webp" width="960" height="720" alt="${esc(d.alt)}" loading="lazy" decoding="async"><span class="trail-tag tag-after">${esc(d.after)}</span><span class="trail-tag tag-before">${esc(d.before)}</span><span class="trail-line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="${esc(d.label)}"></div>
+<figcaption>${esc(d.note)}</figcaption>
+</figure>`;
+  }
+  return "";
 }
 
 function spread(lang, p, i) {
@@ -559,17 +594,22 @@ ${rest.length ? `<ul class="strip">${rest
           .map((g) => `<li>${zoom(g.info, { alt: captionOf(lang, p, g), caption: captionText(lang, g), group: p.id, small: true })}</li>`)
           .join("")}</ul>` : ""}
 </figure>`;
+  const demo = demoBlock(lang, p);
+  const pics = p.id === "trodden-trails" && demo
+    ? `<div class="shot">${demo}${strip([main, ...rest.filter((g) => !/world-(before|after)/.test(g.file ?? g.info.src))])}</div>`
+    : demo ? figure.replace(/<ul class="strip">[\s\S]*?<\/ul>/, "") : figure;
   const more = href
     ? `<a class="more" href="${href}">${esc(p.kind === "modpack" ? t.aboutPack : p.kind === "game" ? t.aboutGame : t.aboutMod)}</a>${gal.length > 1 ? `<span class="soft">${gal.length} ${esc(plural(lang, gal.length, "pictures"))}</span>` : ""}`
     : "";
   return `<article class="spread${main || video || p.titlecard || p.terminal ? "" : " solo"}" data-reveal>
-${figure}
+${pics}
 <div class="spread-text">
 <p class="kicker">${esc(tr(p.game, lang))}</p>
 <h3 class="spread-name">${href ? `<a href="${href}">${esc(nameOf(p, lang))}</a>` : esc(nameOf(p, lang))}</h3>
 <ul class="facts">${facts(lang, p)}</ul>
 <p class="summary">${esc(tr(p.summary, lang))}</p>
 <p class="actions">${platformButtons(lang, p)}${more}</p>
+${demo && p.id !== "trodden-trails" ? demo : ""}
 </div>
 </article>`;
 }
@@ -622,19 +662,34 @@ function dateBlock(lang, iso, cls = "date") {
   return `<time class="${cls}" datetime="${iso}"><span class="date-day">${esc(d.day)}</span><span class="date-rest">${esc(d.month)} ${esc(d.year)}</span></time>`;
 }
 
-function postList(lang, list, { showProjects = true } = {}) {
+// a post without a picture of its own takes the first real picture of the project it is about
+const postPicture = (p, borrow = true) => {
+  if (p.image) return picture(p.image);
+  if (!borrow) return null;
+  for (const id of p.projects) {
+    const gal = gallery(byId[id]);
+    const at = posts.filter((x) => !x.image && x.projects.includes(id)).indexOf(p);
+    if (gal.length) return gal[at % gal.length].info;
+  }
+  return null;
+};
+const postFamilies = (p) => [...new Set(p.projects.map((id) => familyOf(byId[id])))];
+
+function postList(lang, list, { showProjects = true, borrow = true } = {}) {
   return `<ol class="posts">
 ${list
   .map((p) => {
     const L = p.langs[lang];
-    const names = p.projects.map((id) => nameOf(byId[id], lang));
-    const thumb = p.image ? picture(p.image) : null;
-    return `<li class="post-row${thumb ? "" : " no-thumb"}">
+    // names the title already says are not repeated; a long list is cut to three
+    const names = p.projects.map((id) => nameOf(byId[id], lang)).filter((n) => !L.title.includes(n.split(" (")[0]));
+    const tags = names.slice(0, 3).map((n) => esc(n.split(" · ")[0])).join(", ") + (names.length > 3 ? ` ${esc(site.strings[lang].andMore.replace("{n}", names.length - 3))}` : "");
+    const thumb = postPicture(p, borrow);
+    return `<li class="post-row${thumb ? "" : " no-thumb"}" data-fams="${esc(postFamilies(p).map(famSlug).join(" "))}">
 ${dateBlock(lang, p.date)}
 <div class="post-row-main">
 <h3><a href="${postUrl(lang, p.slug)}">${esc(L.title)}</a></h3>
 ${L.summary ? `<p>${esc(L.summary)}</p>` : ""}
-${showProjects && names.length ? `<p class="tags">${names.map(esc).join(", ")}</p>` : ""}
+${showProjects && names.length ? `<p class="tags">${tags}</p>` : ""}
 </div>
 ${thumb ? `<img class="post-thumb" src="${esc(thumb.small)}" alt=""${thumb.sw ? ` width="${thumb.sw}" height="${thumb.sh}"` : ""} loading="lazy" decoding="async">` : ""}
 </li>`;
@@ -739,10 +794,46 @@ function reel(lang) {
 
 // ---------- section pages ----------
 
-const familyOf = (p) => tr(p.game, "en").split(/[ ,]/)[0];
+// own games are one family, «Project Zomboid» keeps both words, the rest is the first word of the game line
+const familyOf = (p) => {
+  const game = tr(p.game, "en");
+  if (p.kind === "game") return "own";
+  return game.startsWith("Project Zomboid") ? "Project Zomboid" : game.split(/[ ,]/)[0];
+};
+const famSlug = (f) => f.toLowerCase().replace(/[\s\u00a0]+/g, "-");
+const famName = (lang, f) => (f === "own" ? site.strings[lang].pickOwn : f);
+const isOut = (p) => p.status === "released";
+// games with enough works for a page of their own (/mods/rimworld/); the rest live on the section pages
+const GAME_PAGES = ["RimWorld", "ZED\u00a0ZONE"];
+const gameUrl = (lang, f) => `${sectionUrl(lang, "mods")}${famSlug(f)}/`;
+// where the whole list for a game is
+const familyUrl = (lang, f) =>
+  f === "own" ? sectionUrl(lang, "games")
+  : GAME_PAGES.includes(f) ? gameUrl(lang, f)
+  : projects.some((p) => p.kind === "mod" && familyOf(p) === f) ? `${sectionUrl(lang, "mods")}#fam-${famSlug(f)}`
+  : sectionUrl(lang, "packs");
+const byOut = (a, b) => isOut(b) - isOut(a) || (a.status === "preparing") - (b.status === "preparing") || a.order - b.order;
+const crumbs = (lang, list) => `<nav class="crumb" aria-label="${esc(site.strings[lang].crumbsLabel)}">${list.map(([name, url]) => `<a href="${url}">${esc(name)}</a>`).join('<span class="crumb-sep" aria-hidden="true">/</span>')}</nav>`;
+const crumbsLd = (list) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: list.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${site.baseUrl}${url}` })),
+});
+const listLd = (lang, name, url, list) => ({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name,
+  url: `${site.baseUrl}${url}`,
+  inLanguage: lang,
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: list.length,
+    itemListElement: list.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: nameOf(p, lang), url: `${site.baseUrl}${projectUrl(lang, p.id)}` })),
+  },
+});
 
 // A row with a small picture, for the section pages.
-function catRow(lang, p) {
+function catRow(lang, p, { game = true } = {}) {
   const t = site.strings[lang];
   const href = p.page ? projectUrl(lang, p.id) : null;
   const [main] = gallery(p);
@@ -752,7 +843,7 @@ function catRow(lang, p) {
     : "";
   return `<li class="crow${main || p.titlecard ? "" : " no-pic"}">
 <div class="crow-pic">${pic}</div>
-<div class="crow-name"><h3>${href ? `<a href="${href}">${esc(nameOf(p, lang))}</a>` : esc(nameOf(p, lang))}</h3><p class="row-game">${esc(tr(p.game, lang))}</p><p class="row-status">${mark(p.status)}${esc(statusLabel(lang, p.status))}</p></div>
+<div class="crow-name"><h3>${href ? `<a href="${href}">${esc(nameOf(p, lang))}</a>` : esc(nameOf(p, lang))}</h3>${game ? `<p class="row-game">${esc(tr(p.game, lang))}</p>` : ""}<p class="row-status">${mark(p.status)}${esc(statusLabel(lang, p.status))}</p></div>
 <div class="crow-text"><p class="row-sum">${esc(tr(p.summary, lang))}</p>${rowNumbers(lang, p)}${where}</div>
 </li>`;
 }
@@ -772,40 +863,75 @@ function pageHead(lang, title, lede, pose = null) {
 function sectionPage(lang, key) {
   const t = site.strings[lang];
   let body = "";
+  let list = [];
   if (key === "mods") {
     const mods = projects.filter((p) => p.kind === "mod");
-    const families = [...new Set(mods.map(familyOf))];
-    const count = (f) => mods.filter((p) => familyOf(p) === f).length;
+    const inFam = (f) => mods.filter((p) => familyOf(p) === f).sort(byOut);
+    // the games with the most released mods first, then the ones still on the way
+    const families = [...new Set(mods.map(familyOf))].sort((a, b) => inFam(b).filter(isOut).length - inFam(a).filter(isOut).length);
+    list = families.flatMap(inFam);
     body = `${pageHead(lang, t.navMods, t.modsLead, KLYOP_SECTION.mods)}
 <nav class="wrap subtabs" aria-label="${esc(t.modsByGame)}"><a href="#mods-all" class="subtab" data-fam="" aria-current="true">${esc(t.modsAll)} <span class="num">${mods.length}</span></a>${families
-  .map((f) => `<a href="#fam-${esc(f.toLowerCase())}" class="subtab" data-fam="${esc(f.toLowerCase())}">${esc(f)} <span class="num">${count(f)}</span></a>`)
+  .map((f) => `<a href="${GAME_PAGES.includes(f) ? gameUrl(lang, f) : `#fam-${famSlug(f)}`}" class="subtab" data-fam="${famSlug(f)}">${esc(f)} <span class="num">${inFam(f).length}</span></a>`)
   .join("")}</nav>
 <div id="mods-all"></div>
 ${families
-  .map((f) => `<section class="wrap cat fam" data-fam="${esc(f.toLowerCase())}" aria-labelledby="fam-${esc(f.toLowerCase())}"><h2 id="fam-${esc(f.toLowerCase())}">${esc(f)}</h2><ol class="crows">${mods.filter((p) => familyOf(p) === f).map((p) => catRow(lang, p)).join("\n")}</ol>${extrasBlock(lang, f)}</section>`)
+  .map((f) => `<section class="wrap cat fam" data-fam="${famSlug(f)}" aria-labelledby="fam-${famSlug(f)}"><h2 id="fam-${famSlug(f)}">${GAME_PAGES.includes(f) ? `<a href="${gameUrl(lang, f)}">${esc(f)}</a>` : esc(f)}</h2><ol class="crows">${inFam(f).map((p) => catRow(lang, p, { game: false })).join("\n")}</ol>${extrasBlock(lang, f)}</section>`)
   .join("\n")}`;
   }
   if (key === "games") {
     const games = projects.filter((p) => p.kind === "game");
     const active = games.filter((p) => p.status !== "onhold");
     const held = games.filter((p) => p.status === "onhold");
+    list = [...active, ...held];
     body = `${pageHead(lang, t.navGames, t.gamesLead, KLYOP_SECTION.games)}
 ${active.map((p, i) => bandOf(lang, p, i + 1)).join("\n")}
 ${held.length ? `<section class="wrap cat held" aria-labelledby="held-h"><h2 id="held-h">${esc(t.onHold)}</h2><p class="held-note">${esc(t.onHoldNote)}</p><ol class="crows">${held.map((p) => catRow(lang, p)).join("\n")}</ol></section>` : ""}`;
   }
   if (key === "packs") {
     const packs = projects.filter((p) => p.kind === "modpack");
+    list = packs;
     body = `${pageHead(lang, t.navPacks, t.packsLead, KLYOP_SECTION.packs)}
 ${packs.map((p, i) => bandOf(lang, p, i + 1)).join("\n")}`;
   }
+  const name = t[`nav${key[0].toUpperCase()}${key.slice(1)}`];
   return layout({
     lang,
     paths: allPaths((l) => sectionUrl(l, key)),
-    title: `${t[`nav${key[0].toUpperCase()}${key.slice(1)}`]}: VibeSwamp`,
-    description: t[`${key}Lead`],
+    title: t[`${key}Title`],
+    description: t[`${key}Desc`],
     current: key,
     body: body + `<div class="page-end"></div>`,
-    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: t[`nav${key[0].toUpperCase()}${key.slice(1)}`], url: `${site.baseUrl}${sectionUrl(lang, key)}`, inLanguage: lang },
+    jsonld: [listLd(lang, t[`${key}Title`], sectionUrl(lang, key), list.filter((p) => p.page)), crumbsLd([[t.home, homeUrl(lang)], [name, sectionUrl(lang, key)]])],
+  });
+}
+
+// Everything for one game on one page: mods, packs and the posts about them (/mods/rimworld/, /mods/zed-zone/).
+function gamePage(lang, f) {
+  const t = site.strings[lang];
+  const G = t.gamePages[famSlug(f)];
+  const all = projects.filter((p) => familyOf(p) === f && p.page);
+  const mods = all.filter((p) => p.kind === "mod").sort(byOut);
+  const packs = all.filter((p) => p.kind === "modpack");
+  const posts = postsIn(lang).filter((p) => postFamilies(p).includes(f)).slice(0, 4);
+  const trail = [[t.home, homeUrl(lang)], [t.navMods, sectionUrl(lang, "mods")]];
+  const body = `<div class="wrap">${crumbs(lang, trail)}</div>
+${pageHead(lang, G.h1, G.lead, KLYOP_SECTION.mods)}
+<section class="wrap cat" aria-label="${esc(t.navMods)}"><ol class="crows">${mods.map((p) => catRow(lang, p, { game: false })).join("\n")}</ol></section>
+${packs.length ? `<section class="wrap cat" aria-labelledby="packs-h"><h2 id="packs-h">${esc(t.navPacks)}</h2><ol class="crows">${packs.map((p) => catRow(lang, p, { game: false })).join("\n")}</ol></section>` : ""}
+${posts.length ? `<section class="wrap project-posts" aria-labelledby="posts-h">
+<div class="sec-head"><h2 id="posts-h">${esc(t.projectPosts)}</h2><p class="sec-links"><a href="${blogUrl(lang)}#fam-${famSlug(f)}">${esc(t.allPosts)}</a></p></div>
+${postList(lang, posts)}
+</section>` : `<div class="page-end"></div>`}`;
+  return layout({
+    lang,
+    paths: allPaths((l) => gameUrl(l, f)),
+    title: G.title,
+    description: G.lead,
+    image: gallery(mods[0])[0]?.info.src,
+    current: "mods",
+    body,
+    jsonld: [listLd(lang, G.h1, gameUrl(lang, f), [...mods, ...packs]), crumbsLd([...trail, [f, gameUrl(lang, f)]])],
   });
 }
 
@@ -1008,7 +1134,9 @@ function voicePage(lang) {
 function doors(lang) {
   const t = site.strings[lang];
   const names = (kind) => projects.filter((p) => p.kind === kind).map((p) => nameOf(p, lang));
-  const fam = [...new Set(projects.filter((p) => p.kind === "mod").map(familyOf))].join(", ");
+  const inKind = projects.filter((p) => p.kind === "mod");
+  const outIn = (f) => inKind.filter((p) => familyOf(p) === f && isOut(p)).length;
+  const fam = [...new Set(inKind.map(familyOf))].sort((a, b) => outIn(b) - outIn(a)).join(", ");
   const n = (kind) => projects.filter((p) => p.kind === kind).length;
   const items = [
     ["mods", t.navMods, fam, n("mod")],
@@ -1025,6 +1153,44 @@ ${items.map(([key, title, line, num]) => `<li class="door door-${key}"><a href="
 </ol>
 </div>
 </nav>`;
+}
+
+// «What do you play?»: pick a game, get a few works for it with a picture and an install button. The first works for each
+// game are chosen by hand (content/site.json, picker); the others wait hidden for «Pick for me».
+function picker(lang) {
+  const t = site.strings[lang];
+  const fams = Object.keys(site.picker);
+  const item = (p, i) => {
+    const pic = gallery(p)[0]?.info;
+    const href = projectUrl(lang, p.id);
+    const src = i === 0 ? pic?.mid ?? pic?.src : pic?.small;
+    return `<li class="pick-item${pic ? "" : " no-pic"}"${i > 2 ? " hidden" : ""}>
+${pic ? `<a class="pick-pic" href="${href}" tabindex="-1" aria-hidden="true"><img src="${esc(src)}" width="${pic.w}" height="${pic.h}" alt="" loading="lazy" decoding="async"></a>` : ""}
+<div class="pick-text"><h3><a href="${href}">${esc(nameOf(p, lang))}</a></h3>
+${isOut(p) ? "" : `<p class="pick-status">${mark(p.status)}${esc(statusLabel(lang, p.status))}</p>`}
+<p class="pick-sum">${esc(tr(p.summary, lang))}</p>
+<p class="actions">${p.platforms.some((x) => x.url) ? platformButtons(lang, p) : `<a class="button" href="${href}">${esc(p.kind === "modpack" ? t.aboutPack : p.kind === "game" ? t.aboutGame : t.aboutMod)}</a>`}</p></div>
+</li>`;
+  };
+  const panel = (f, k) => {
+    const first = site.picker[f].map((id) => byId[id]);
+    const all = projects.filter((p) => familyOf(p) === f && p.page);
+    const rest = all.filter((p) => !first.includes(p) && ["released", "inprogress"].includes(p.status));
+    const list = [...first, ...rest];
+    const label = f === "own" ? t.pickAllOwn.replace("{n}", all.length) : t.pickAll.replace("{game}", f).replace("{n}", all.length);
+    return `<div class="pick-panel" id="pick-${famSlug(f)}" data-pick="${famSlug(f)}"${k ? " hidden" : ""}>
+<ul class="pick-list${first.length === 1 ? " one" : ""}">
+${list.map(item).join("\n")}
+</ul>
+${all.length > first.length ? `<p class="pick-all"><a class="more" href="${familyUrl(lang, f)}">${esc(label)}</a></p>` : ""}
+</div>`;
+  };
+  return `<section class="picker wrap" aria-labelledby="pick-h">
+<h2 id="pick-h">${esc(t.pickTitle)}</h2>
+<div class="pick-chips">${fams.map((f, k) => `<a class="pick-chip" href="${familyUrl(lang, f)}" data-pick="${famSlug(f)}"${k ? "" : ' aria-current="true"'}>${esc(famName(lang, f))}</a>`).join("")}<button type="button" class="pick-chip pick-random" data-pick="any" data-again="${esc(t.pickAgain)}" hidden>${esc(t.pickRandom)}</button></div>
+${fams.map(panel).join("\n")}
+<div class="pick-panel" data-pick="any" aria-live="polite" hidden><ul class="pick-list one"></ul></div>
+</section>`;
 }
 
 // ---------- pages ----------
@@ -1054,25 +1220,26 @@ ${spread(lang, p, 1)}
     )
     .join("\n");
   const body = `${hero(lang, total)}
+${picker(lang)}
 ${doors(lang)}
 ${spotHtml}
-${reel(lang)}
+${recent.length ? `<section id="blog" class="blog-teaser wrap" aria-labelledby="blog-h">
+<div class="sec-head"><h2 id="blog-h">${esc(t.fresh)}</h2><p class="sec-links"><a href="${blogUrl(lang)}">${esc(t.allPosts)}</a><a href="${feedUrl(lang)}">${esc(t.feed)}</a></p></div>
+${postList(lang, recent)}
+</section>` : ""}
 <section id="projects" aria-labelledby="released-h">
 ${featured
   .map(
     (p, i) => `<div class="band water" style="--tint: ${esc(p.tint ?? "var(--water)")}">
 <div class="wrap">
 ${i === 0 ? `<h2 id="released-h" class="water-h">${esc(t.released)}</h2>` : ""}
-${spread(lang, p, i)}
+${spread(lang, p, i + 1)}
 </div>
 </div>`
   )
   .join("\n")}
 </section>
-${recent.length ? `<section id="blog" class="blog-teaser wrap" aria-labelledby="blog-h">
-<div class="sec-head"><h2 id="blog-h">${esc(t.blog)}</h2><p class="sec-links"><a href="${blogUrl(lang)}">${esc(t.allPosts)}</a><a href="${feedUrl(lang)}">${esc(t.feed)}</a></p></div>
-${postList(lang, recent)}
-</section>` : ""}
+${reel(lang)}
 <section id="thanks" class="thanks" aria-labelledby="thanks-h">
 <div class="wrap thanks-in">
 <div>
@@ -1120,6 +1287,41 @@ function shortVideo(lang, p) {
 </figure>`;
 }
 
+// What to look at next: three works for the same game (starting after this one, so the pages link to different works);
+// a game with a single work gets the main ones instead.
+function moreWorks(lang, p) {
+  const t = site.strings[lang];
+  const fam = familyOf(p);
+  const fits = (x) => x.page && x.id !== p.id && x.status !== "onhold" && (gallery(x).length || x.titlecard);
+  const same = projects.filter((x) => familyOf(x) === fam && (x.id === p.id || fits(x)));
+  const at = same.findIndex((x) => x.id === p.id);
+  let list = [...same.slice(at + 1), ...same.slice(0, Math.max(at, 0))];
+  let title = fam === "own" ? t.moreOwn : t.moreFor.replace("{game}", fam);
+  if (!list.length) {
+    list = ["ancient-restoration", "zedzone-coop-pack", "toi-late"].map((id) => byId[id]).filter(fits);
+    title = t.otherWorks;
+  }
+  return nextBlock(lang, title, list.slice(0, 3), same.length > 4 || fam === "own" ? `<p class="sec-links"><a href="${familyUrl(lang, fam)}">${esc(t.allProjects)}</a></p>` : "");
+}
+function nextBlock(lang, title, list, link = "") {
+  const item = (x) => {
+    const pic = gallery(x)[0]?.info;
+    return `<li class="next-item">${x.titlecard ? titlecard(lang, x, { small: true }) : `<a class="next-pic" href="${projectUrl(lang, x.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(pic.small)}" width="${pic.sw ?? pic.w}" height="${pic.sh ?? pic.h}" alt="" loading="lazy" decoding="async"></a>`}
+<div><h3><a href="${projectUrl(lang, x.id)}">${esc(nameOf(x, lang))}</a></h3><p>${esc(tr(x.summary, lang))}</p></div></li>`;
+  };
+  return `<section class="wrap next" aria-labelledby="next-h">
+<div class="sec-head"><h2 id="next-h">${esc(title)}</h2>${link}</div>
+<ul class="next-list">${list.map(item).join("\n")}</ul>
+</section>`;
+}
+
+// «Ancient Restoration: a mod for RimWorld 1.7 and 1.6»; the site name only when there is room for it
+const withSite = (title) => (title.length <= 48 ? `${title}, VibeSwamp` : title);
+const projectTitle = (lang, p) => {
+  const kind = site.strings[lang].kindFor[p.kind];
+  return withSite(`${nameOf(p, lang)}: ${kind ? kind.replace("{game}", tr(p.game, lang)) : tr(p.game, lang).replace(/^./, (c) => c.toLowerCase())}`);
+};
+
 function projectPage(lang, p) {
   const t = site.strings[lang];
   const s = stats.items[p.id];
@@ -1135,9 +1337,18 @@ function projectPage(lang, p) {
     s?.updated ? [t.updatedCap, esc(longDate(lang, s.updated))] : null,
   ].filter(Boolean);
   const related = postsIn(lang).filter((x) => x.projects.includes(p.id));
+  const section = SECTION_OF_KIND[p.kind] ?? "mods";
+  const fam = familyOf(p);
+  const trail = [
+    [t[{ mods: "navMods", games: "navGames", packs: "navPacks" }[section]], sectionUrl(lang, section)],
+    ...(GAME_PAGES.includes(fam) ? [[fam, gameUrl(lang, fam)]] : []),
+  ];
+  const demo = demoBlock(lang, p);
+  const recent = related.slice(0, 5);
+  const earlier = related.slice(5);
   const body = `<section class="water water-top">
 <div class="wrap">
-<p class="crumb"><a href="${sectionUrl(lang, SECTION_OF_KIND[p.kind] ?? "mods")}">${esc(t[{ mods: "navMods", games: "navGames", packs: "navPacks" }[SECTION_OF_KIND[p.kind] ?? "mods"]])}</a></p>
+${crumbs(lang, trail)}
 <div class="spread${main || p.titlecard || p.terminal ? "" : " solo"}">
 ${p.terminal ? kfPanel(lang, p, { page: true }) : p.titlecard ? `<div class="shot shot-title">${titlecard(lang, p, { eager: true })}</div>` : main ? `<figure class="shot">
 ${zoom(main.info, { alt: captionOf(lang, p, main), caption: captionText(lang, main), group: p.id, eager: true, cls: "zoom-main" })}
@@ -1155,6 +1366,7 @@ ${p.status === "onhold" ? `<p class="hold-note">${esc(t.onHoldNote)}</p>` : ""}
 </div>
 </section>
 ${(tr(p.details, lang) || []).length ? `<div class="wrap project-body">${!p.short && klyopFor(p) ? klyopImg(`klyop/${klyopFor(p)}`, "proj-klyop") : ""}<div class="prose">${tr(p.details, lang).map((para) => `<p>${esc(para)}</p>`).join("\n")}${pairsLine(lang, p)}</div>${p.short ? shortVideo(lang, p) : ""}</div>` : ""}
+${demo ? `<section class="wrap try" aria-labelledby="try-h"><h2 id="try-h">${esc(t.demoTry)}</h2>${demo}</section>` : ""}
 ${(tr(p.plans, lang) || []).length ? `<section class="wrap plans" aria-labelledby="plans-h">
 <h2 id="plans-h"><span class="wire" aria-hidden="true"></span>${esc(t.plans)}</h2>
 <ul class="plan-list">${tr(p.plans, lang).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -1169,52 +1381,70 @@ ${rest
 </ul>
 </section>` : ""}
 ${p.platforms.some((pl) => pl.url) ? `<div class="wrap actions-end"><p class="actions"><span class="actions-name">${esc(nameOf(p, lang))}</span>${platformButtons(lang, p)}</p></div>` : ""}
-${related.length ? `<section class="wrap project-posts" aria-labelledby="posts-h">
+${recent.length ? `<section class="wrap project-posts" aria-labelledby="posts-h">
 <div class="sec-head"><h2 id="posts-h">${esc(t.projectPosts)}</h2><p class="sec-links"><a href="${blogUrl(lang)}">${esc(t.allPosts)}</a></p></div>
-${postList(lang, related, { showProjects: false })}
-</section>` : `<div class="page-end"></div>`}`;
+${postList(lang, recent, { showProjects: false, borrow: false })}
+${earlier.length ? `<details class="earlier"><summary>${esc(t.earlierPosts.replace("{n}", earlier.length))}</summary>
+${postList(lang, earlier, { showProjects: false, borrow: false })}
+</details>` : ""}
+</section>` : ""}
+${moreWorks(lang, p)}`;
   return layout({
     lang,
     paths: allPaths((l) => projectUrl(l, p.id)),
-    title: `${nameOf(p, lang)}: ${tr(p.game, lang)}, VibeSwamp`,
+    title: projectTitle(lang, p),
     description: tr(p.summary, lang),
     image: main?.info.src,
     current: SECTION_OF_KIND[p.kind] ?? "mods",
     body,
-    jsonld: {
+    jsonld: [{
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
+      "@type": p.kind === "game" ? "VideoGame" : "SoftwareApplication",
       name: nameOf(p, lang),
       applicationCategory: "GameApplication",
-      description: p.summary.en,
+      inLanguage: lang,
+      description: tr(p.summary, lang),
+      ...(isOut(p) && p.kind !== "game" ? { isAccessibleForFree: true, offers: { "@type": "Offer", price: 0, priceCurrency: "USD" } } : {}),
       author: { "@type": "Person", name: site.author },
-      url: `${site.baseUrl}${projectUrl("en", p.id)}`,
+      url: `${site.baseUrl}${projectUrl(lang, p.id)}`,
       ...(main ? { image: `${site.baseUrl}${main.info.src}` } : {}),
-      ...(p.version ? { softwareVersion: tr(p.version, "en") } : {}),
+      ...(p.version ? { softwareVersion: tr(p.version, lang) } : {}),
       ...(s?.created ? { datePublished: s.created } : {}),
       ...(s?.updated ? { dateModified: s.updated } : {}),
       sameAs: p.platforms.filter((pl) => pl.url).map((pl) => pl.url),
-    },
+    }, crumbsLd([[t.home, homeUrl(lang)], ...trail, [nameOf(p, lang), projectUrl(lang, p.id)]])],
   });
 }
 
 function blogPage(lang) {
   const t = site.strings[lang];
   const list = postsIn(lang);
+  const months = [...new Set(list.map((p) => p.date.slice(0, 7)))];
+  const monthName = (m) => {
+    const s = new Intl.DateTimeFormat(t.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T00:00:00Z`)).replace(/\s*(г|р)\.$/, "");
+    return s[0].toUpperCase() + s.slice(1);
+  };
+  const inFam = (f) => list.filter((p) => postFamilies(p).includes(f)).length;
+  const fams = [...new Set(list.flatMap(postFamilies))].sort((a, b) => inFam(b) - inFam(a));
   const body = `<div class="wrap page-head has-klyop">
 <h1>${esc(t.blog)}</h1>
 <p class="lede">${esc(t.blogLead)}</p>
 <p class="sec-links"><a href="${feedUrl(lang)}">${esc(t.feed)}</a></p>
 ${klyopImg(KLYOP_SECTION.blog, "head-klyop")}
 </div>
+<nav class="wrap subtabs" aria-label="${esc(t.blogByGame)}"><a href="${blogUrl(lang)}" class="subtab" data-fam="" aria-current="true">${esc(t.modsAll)} <span class="num">${list.length}</span></a>${fams
+  .map((f) => `<a href="#fam-${famSlug(f)}" class="subtab" data-fam="${famSlug(f)}">${esc(famName(lang, f))} <span class="num">${inFam(f)}</span></a>`)
+  .join("")}</nav>
 <div class="wrap blog-page">
-${postList(lang, list)}
+${months.map((m) => `<section class="month" aria-labelledby="m-${m}"><h2 id="m-${m}">${esc(monthName(m))}</h2>
+${postList(lang, list.filter((p) => p.date.startsWith(m)))}
+</section>`).join("\n")}
 </div>`;
   return layout({
     lang,
     paths: allPaths(blogUrl),
-    title: `${t.blog}: VibeSwamp`,
-    description: t.blogLead,
+    title: `${t.blogTitle}: VibeSwamp`,
+    description: t.blogDesc,
     current: "blog",
     body,
     jsonld: {
@@ -1240,10 +1470,11 @@ function postPage(lang, p) {
   const i = list.indexOf(p);
   const newer = list[i - 1];
   const older = list[i + 1];
+  const about = p.projects.map((id) => byId[id]).filter((x) => x.page && (gallery(x).length || x.titlecard));
   const navLink = (x, cls, label) =>
     x ? `<a class="${cls}" href="${postUrl(lang, x.slug)}"><span class="label">${esc(label)}</span><span class="title">${esc(x.langs[lang].title)}</span></a>` : "";
   const body = `<article class="post wrap">
-<p class="crumb"><a href="${blogUrl(lang)}">${esc(t.blog)}</a></p>
+${crumbs(lang, [[t.blog, blogUrl(lang)]])}
 <div class="post-grid">
 ${dateBlock(lang, p.date, "date date-margin")}
 <div class="post-col">
@@ -1255,16 +1486,18 @@ ${postHtml(lang, p)}
 ${newer || older ? `<nav class="post-nav">${navLink(older, "older", t.olderPost)}${navLink(newer, "newer", t.newerPost)}</nav>` : ""}
 </div>
 </div>
-</article>`;
+</article>
+${about.length ? nextBlock(lang, t.inThisPost, about.slice(0, 6)) : ""}`;
   return layout({
     lang,
     paths: allPaths((l) => (p.langs[l] ? postUrl(l, p.slug) : blogUrl(l))),
-    title: `${L.title}: VibeSwamp`,
+    title: withSite(L.title),
     description: L.summary || L.title,
-    image: p.image,
+    image: p.image ?? postPicture(p)?.src,
+    ogType: "article",
     current: "blog",
     body,
-    jsonld: {
+    jsonld: [{
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       headline: L.title,
@@ -1277,9 +1510,9 @@ ${newer || older ? `<nav class="post-nav">${navLink(older, "older", t.olderPost)
       about: p.projects.map((id) => ({
         "@type": "SoftwareApplication",
         name: nameOf(byId[id], lang),
-        ...(byId[id].page ? { url: `${site.baseUrl}${projectUrl("en", id)}` } : {}),
+        ...(byId[id].page ? { url: `${site.baseUrl}${projectUrl(lang, id)}` } : {}),
       })),
-    },
+    }, crumbsLd([[t.home, homeUrl(lang)], [t.blog, blogUrl(lang)], [L.title, postUrl(lang, p.slug)]])],
   });
 }
 
@@ -1392,6 +1625,7 @@ for (const lang of site.languages) {
   for (const p of projects.filter((x) => x.page)) await write(projectUrl(lang, p.id), projectPage(lang, p));
   await write(blogUrl(lang), blogPage(lang));
   for (const key of ["mods", "games", "packs"]) await write(sectionUrl(lang, key), sectionPage(lang, key));
+  for (const f of GAME_PAGES) await write(gameUrl(lang, f), gamePage(lang, f));
   await write(sectionUrl(lang, "creative"), creativePage(lang));
   if (SWAMP) {
     await write(playUrl(lang), playPage(lang));
@@ -1405,11 +1639,24 @@ for (const lang of site.languages) {
   await writeFile(join(dist, ...feedUrl(lang).split("/").filter(Boolean)), feed(lang));
 }
 
+// dates for the sitemap: a post has its own, a project the newest of its update and its posts, the lists the newest post
+const lastmod = new Map();
+for (const lang of site.languages) {
+  const list = postsIn(lang);
+  const newest = list[0]?.date;
+  for (const p of list) lastmod.set(postUrl(lang, p.slug), p.date);
+  for (const p of projects) {
+    const dates = [stats.items[p.id]?.updated?.slice(0, 10), list.find((x) => x.projects.includes(p.id))?.date].filter(Boolean).sort();
+    if (dates.length) lastmod.set(projectUrl(lang, p.id), dates.at(-1));
+  }
+  if (newest) for (const path of [homeUrl(lang), blogUrl(lang)]) lastmod.set(path, newest);
+}
+
 await writeFile(join(dist, "llms.txt"), llmsTxt());
 await writeFile(
   join(dist, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
-    .map((p) => `<url><loc>${site.baseUrl}${p}</loc></url>`)
+    .map((p) => `<url><loc>${site.baseUrl}${p}</loc>${lastmod.has(p) ? `<lastmod>${lastmod.get(p)}</lastmod>` : ""}</url>`)
     .join("\n")}\n</urlset>\n`
 );
 await writeFile(join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${site.baseUrl}/sitemap.xml\n`);

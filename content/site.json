@@ -29,10 +29,10 @@
   "strings": {
     "en": {
       "locale": "en-GB",
-      "title": "VibeSwamp: mods and games by EGYS1N",
-      "description": "Mods for RimWorld, Darkwater, PEAK and Minecraft, and games of my own. Made in Ukraine by EGYS1N.",
+      "title": "VibeSwamp: mods for RimWorld and ZED ZONE, own games",
+      "description": "Free mods by EGYS1N for RimWorld 1.7 and 1.6, ZED ZONE and Darkwater, modpacks for Minecraft and Project Zomboid, and games of my own, made in Ukraine.",
       "lead": "Mods and games by EGYS1N, made in Ukraine.",
-      "about": "Mods for RimWorld and Darkwater are out, mods for PEAK and Minecraft are being prepared, and games of my own are in the works or on hold. The blog has every release with its date.",
+      "about": "Here you repair ancient turrets, wash a dead man's shirt and wear a road across the map just by walking. Every mod that is out is free.",
       "navProjects": "Projects",
       "navBlog": "Blog",
       "navThanks": "Say thanks",
@@ -112,7 +112,7 @@
       "soundLabel": "Sound",
       "musicLabel": "Music from my projects",
       "fxLabel": "Sound effects",
-      "modsLead": "Mods for RimWorld, Minecraft, PEAK and other games, released and on the way.",
+      "modsLead": "What is already out comes first, what is on the way is at the end.",
       "gamesLead": "Games of my own: what is in the works and what is on hold.",
       "packsLead": "Modpacks: many mods put together and tuned into one game.",
       "creativeLead": "Music from my projects, the toad and other things made along the way.",
@@ -190,14 +190,95 @@
       "kfNext": "Survivors' radio",
       "kfNote": "Lines from the pack itself: the Chronos radio, loading-screen tips and the PDA themes.",
       "themeNight": "[CHRN] Light failing. Close the threshold. Night is an exam.",
-      "themeDay": "[CHRN] Dawn. Count water, limbs, and the door."
+      "themeDay": "[CHRN] Dawn. Count water, limbs, and the door.",
+      "modsTitle": "Mods for RimWorld, ZED ZONE, Darkwater and other games",
+      "modsDesc": "All VibeSwamp mods by game: RimWorld 1.7 and 1.6, ZED ZONE, Darkwater, Minecraft and PEAK. What each one does, screenshots, and where to get it for free.",
+      "gamesTitle": "Games by EGYS1N on Unreal Engine and Godot",
+      "gamesDesc": "Games EGYS1N is making alone: Toi-Late, SCRAPWELD, SnowYard, Dungeons & Friends and others. Screenshots from the current builds and what is on hold.",
+      "packsTitle": "Modpacks for RimWorld, ZED ZONE, Minecraft and Zomboid",
+      "packsDesc": "Modpacks by VibeSwamp: The Rim Remembers for RimWorld, a co-op collection for ZED ZONE, KFSOS Lite for Minecraft and Rosewood for Project Zomboid.",
+      "blogTitle": "Mod and game updates",
+      "blogDesc": "The VibeSwamp blog: new mods, updates for RimWorld and ZED ZONE mods, progress on the games and numbers from the Steam Workshop, each with its date.",
+      "home": "Home",
+      "pickTitle": "What do you play?",
+      "pickOwn": "VibeSwamp games",
+      "pickRandom": "Pick for me",
+      "pickAgain": "Another one",
+      "pickAll": "Everything for {game}: {n}",
+      "pickAllOwn": "All the games: {n}",
+      "fresh": "What's new",
+      "moreFor": "More for {game}",
+      "moreOwn": "Other VibeSwamp games",
+      "earlierPosts": "Earlier posts: {n}",
+      "blogByGame": "Posts by game",
+      "demoTry": "Try it here",
+      "fixer": {
+        "go": "Repair",
+        "next": "Next find",
+        "note": "Pictures from the mod",
+        "label": "Repair the find",
+        "items": [
+          {
+            "name": "Broken autocannon",
+            "stages": [
+              "wreck",
+              "rusty",
+              "refurbished",
+              "standard",
+              "modern"
+            ]
+          },
+          {
+            "name": "Ancient generator",
+            "stages": [
+              "wreck",
+              "restored",
+              "modernized"
+            ]
+          },
+          {
+            "name": "Ancient bed",
+            "stages": [
+              "wreck",
+              "restored",
+              "modernized"
+            ]
+          }
+        ]
+      },
+      "trailDemo": {
+        "before": "Before",
+        "after": "After",
+        "label": "Compare the world map before and after",
+        "note": "Drag it: the same world map before the caravans and after many trips.",
+        "alt": "The world map with a light trail worn by caravans"
+      },
+      "gamePages": {
+        "rimworld": {
+          "h1": "Mods for RimWorld",
+          "title": "RimWorld 1.7 and 1.6 mods by EGYS1N: VibeSwamp",
+          "lead": "Repairing ancient things, maps without an edge, trails, laundry and wagers with the storyteller. Everything that is out is free on the Steam Workshop."
+        },
+        "zed-zone": {
+          "h1": "Mods for ZED ZONE",
+          "title": "ZED ZONE mods and a co-op collection: VibeSwamp",
+          "lead": "In-game translation of Chinese mods, a guide to your mod list, clearer roofs, electronics for bows and a collection for co-op. All on the Steam Workshop, free."
+        }
+      },
+      "crumbsLabel": "Where this page is",
+      "kindFor": {
+        "mod": "mod for {game}",
+        "modpack": "modpack for {game}"
+      },
+      "andMore": "and {n} more",
+      "inThisPost": "In this post"
     },
     "uk": {
       "locale": "uk-UA",
-      "title": "VibeSwamp: моди та ігри від EGYS1N",
-      "description": "Моди для RimWorld, Darkwater, PEAK і Minecraft та власні ігри. Робить EGYS1N, Україна.",
+      "title": "VibeSwamp: моди для RimWorld і ZED ZONE, власні ігри",
+      "description": "Безкоштовні моди EGYS1N для RimWorld 1.7 і 1.6, ZED ZONE та Darkwater, збірки для Minecraft і Project Zomboid та власні ігри. Зроблено в Україні.",
       "lead": "Моди та ігри від EGYS1N, зроблені в Україні.",
-      "about": "Моди для RimWorld і Darkwater уже вийшли, моди для PEAK і Minecraft готуються, а власні ігри в роботі або на паузі. У блозі кожен випуск записаний з датою.",
+      "about": "Тут лагодять стародавні турелі, перуть сорочки небіжчиків і протоптують дороги через усю карту. Усі моди, що вийшли, безкоштовні.",
       "navProjects": "Проєкти",
       "navBlog": "Блог",
       "navThanks": "Подякувати",
@@ -281,7 +362,7 @@
       "soundLabel": "Звук",
       "musicLabel": "Музика з моїх проєктів",
       "fxLabel": "Звукові ефекти",
-      "modsLead": "Моди для RimWorld, Minecraft, PEAK та інших ігор, ті, що вийшли, і ті, що в дорозі.",
+      "modsLead": "Спочатку те, що вже вийшло, наприкінці те, що в дорозі.",
       "gamesLead": "Власні ігри: що в роботі, а що на паузі.",
       "packsLead": "Збірки: багато модів, зібраних і налаштованих в одну гру.",
       "creativeLead": "Музика з моїх проєктів, жаба та інше, що з'явилося по дорозі.",
@@ -359,14 +440,95 @@
       "kfNext": "Ефір вцілілих",
       "kfNote": "Рядки із самої збірки: ефір Хроноса, поради екрана завантаження й теми КПК.",
       "themeNight": "[CHRN] Світло сідає. Зачини поріг. Ніч — це іспит.",
-      "themeDay": "[CHRN] Світанок. Порахуй воду, кінцівки й двері."
+      "themeDay": "[CHRN] Світанок. Порахуй воду, кінцівки й двері.",
+      "modsTitle": "Моди для RimWorld, ZED ZONE, Darkwater та інших ігор",
+      "modsDesc": "Усі моди VibeSwamp за іграми: RimWorld 1.7 і 1.6, ZED ZONE, Darkwater, Minecraft і PEAK. Що робить кожен, скриншоти й де взяти безкоштовно.",
+      "gamesTitle": "Ігри EGYS1N на Unreal Engine та Godot",
+      "gamesDesc": "Ігри, які EGYS1N робить сам: Toi-Late, SCRAPWELD, SnowYard, Dungeons & Friends та інші. Скриншоти з поточних збірок і те, що на паузі.",
+      "packsTitle": "Збірки модів для RimWorld, ZED ZONE, Minecraft і Zomboid",
+      "packsDesc": "Збірки VibeSwamp: The Rim Remembers для RimWorld, кооп-колекція для ZED ZONE, KFSOS Lite для Minecraft і Роузвуд для Project Zomboid.",
+      "blogTitle": "Оновлення модів та ігор",
+      "blogDesc": "Блог VibeSwamp: нові моди, оновлення для RimWorld і ZED ZONE, як ідуть справи з іграми та числа з Майстерні Steam, кожне з датою.",
+      "home": "Головна",
+      "pickTitle": "У що граєте?",
+      "pickOwn": "Ігри VibeSwamp",
+      "pickRandom": "Обери за мене",
+      "pickAgain": "Ще варіант",
+      "pickAll": "Усе для {game}: {n}",
+      "pickAllOwn": "Усі ігри: {n}",
+      "fresh": "Що нового",
+      "moreFor": "Ще для {game}",
+      "moreOwn": "Інші ігри VibeSwamp",
+      "earlierPosts": "Раніші записи: {n}",
+      "blogByGame": "Записи за іграми",
+      "demoTry": "Спробуйте тут",
+      "fixer": {
+        "go": "Полагодити",
+        "next": "Наступна знахідка",
+        "note": "Кадри з мода",
+        "label": "Полагодити знахідку",
+        "items": [
+          {
+            "name": "Зламана автогармата",
+            "stages": [
+              "уламок",
+              "іржава",
+              "перебрана",
+              "звичайна",
+              "сучасна"
+            ]
+          },
+          {
+            "name": "Стародавній генератор",
+            "stages": [
+              "уламок",
+              "відновлено",
+              "модернізовано"
+            ]
+          },
+          {
+            "name": "Стародавнє ліжко",
+            "stages": [
+              "уламок",
+              "відновлено",
+              "модернізовано"
+            ]
+          }
+        ]
+      },
+      "trailDemo": {
+        "before": "До",
+        "after": "Після",
+        "label": "Порівняти карту світу до і після",
+        "note": "Потягніть: та сама карта світу до караванів і після багатьох походів.",
+        "alt": "Карта світу зі світлою стежкою, яку протоптали каравани"
+      },
+      "gamePages": {
+        "rimworld": {
+          "h1": "Моди для RimWorld",
+          "title": "Моди для RimWorld 1.7 і 1.6 від EGYS1N: VibeSwamp",
+          "lead": "Ремонт старовини, карти без краю, стежки, прання й парі з оповідачем. Усе, що вийшло, безкоштовно лежить у Майстерні Steam."
+        },
+        "zed-zone": {
+          "h1": "Моди для ZED ZONE",
+          "title": "Моди для ZED ZONE і колекція для кооперативу: VibeSwamp",
+          "lead": "Переклад китайських модів просто в грі, довідник зі збірки, прозорі дахи, електроніка для луків і колекція для кооперативу. Усе безкоштовно в Майстерні Steam."
+        }
+      },
+      "crumbsLabel": "Де ця сторінка",
+      "kindFor": {
+        "mod": "мод для {game}",
+        "modpack": "збірка модів для {game}"
+      },
+      "andMore": "і ще {n}",
+      "inThisPost": "Проєкти з цього запису"
     },
     "ru": {
       "locale": "ru-RU",
-      "title": "VibeSwamp: моды и игры от EGYS1N",
-      "description": "Моды для RimWorld, Darkwater, PEAK и Minecraft и собственные игры. Делает EGYS1N, Украина.",
+      "title": "VibeSwamp: моды для RimWorld и ZED ZONE, свои игры",
+      "description": "Бесплатные моды EGYS1N для RimWorld 1.7 и 1.6, ZED ZONE и Darkwater, сборки для Minecraft и Project Zomboid и собственные игры. Сделано в Украине.",
       "lead": "Моды и игры от EGYS1N, сделанные в Украине.",
-      "about": "Моды для RimWorld и Darkwater уже вышли, моды для PEAK и Minecraft готовятся, а собственные игры в работе или на паузе. В блоге каждый выпуск записан с датой.",
+      "about": "Здесь чинят древние турели, стирают рубашки покойников и протаптывают дороги через всю карту. Все вышедшие моды бесплатны.",
       "navProjects": "Проекты",
       "navBlog": "Блог",
       "navThanks": "Поблагодарить",
@@ -450,7 +612,7 @@
       "soundLabel": "Звук",
       "musicLabel": "Музыка из моих проектов",
       "fxLabel": "Звуковые эффекты",
-      "modsLead": "Моды для RimWorld, Minecraft, PEAK и других игр, вышедшие и те, что в пути.",
+      "modsLead": "Сначала то, что уже вышло, в конце то, что в пути.",
       "gamesLead": "Собственные игры: что в работе, а что на паузе.",
       "packsLead": "Сборки: много модов, собранных и настроенных в одну игру.",
       "creativeLead": "Музыка из моих проектов, жаба и другое, что появилось по дороге.",
@@ -528,7 +690,88 @@
       "kfNext": "Эфир выживших",
       "kfNote": "Строки из самой сборки: эфир Хроноса, советы экрана загрузки и темы КПК.",
       "themeNight": "[CHRN] Свет садится. Закрой порог. Ночь — экзамен.",
-      "themeDay": "[CHRN] Рассвет. Посчитай воду, конечности и дверь."
+      "themeDay": "[CHRN] Рассвет. Посчитай воду, конечности и дверь.",
+      "modsTitle": "Моды для RimWorld, ZED ZONE, Darkwater и других игр",
+      "modsDesc": "Все моды VibeSwamp по играм: RimWorld 1.7 и 1.6, ZED ZONE, Darkwater, Minecraft и PEAK. Что делает каждый, скриншоты и где взять бесплатно.",
+      "gamesTitle": "Игры EGYS1N на Unreal Engine и Godot",
+      "gamesDesc": "Игры, которые EGYS1N делает сам: Toi-Late, SCRAPWELD, SnowYard, Dungeons & Friends и другие. Скриншоты из текущих сборок и то, что на паузе.",
+      "packsTitle": "Сборки модов для RimWorld, ZED ZONE, Minecraft и Zomboid",
+      "packsDesc": "Сборки VibeSwamp: The Rim Remembers для RimWorld, кооп-коллекция для ZED ZONE, KFSOS Lite для Minecraft и Роузвуд для Project Zomboid.",
+      "blogTitle": "Обновления модов и игр",
+      "blogDesc": "Блог VibeSwamp: новые моды, обновления для RimWorld и ZED ZONE, как идут дела с играми и числа из Мастерской Steam, каждое с датой.",
+      "home": "Главная",
+      "pickTitle": "Во что играете?",
+      "pickOwn": "Игры VibeSwamp",
+      "pickRandom": "Выбери за меня",
+      "pickAgain": "Ещё вариант",
+      "pickAll": "Всё для {game}: {n}",
+      "pickAllOwn": "Все игры: {n}",
+      "fresh": "Что нового",
+      "moreFor": "Ещё для {game}",
+      "moreOwn": "Другие игры VibeSwamp",
+      "earlierPosts": "Более ранние записи: {n}",
+      "blogByGame": "Записи по играм",
+      "demoTry": "Попробуйте здесь",
+      "fixer": {
+        "go": "Починить",
+        "next": "Следующая находка",
+        "note": "Кадры из мода",
+        "label": "Починить находку",
+        "items": [
+          {
+            "name": "Сломанная автопушка",
+            "stages": [
+              "обломок",
+              "ржавая",
+              "перебранная",
+              "обычная",
+              "современная"
+            ]
+          },
+          {
+            "name": "Древний генератор",
+            "stages": [
+              "обломок",
+              "восстановлено",
+              "модернизировано"
+            ]
+          },
+          {
+            "name": "Древняя кровать",
+            "stages": [
+              "обломок",
+              "восстановлено",
+              "модернизировано"
+            ]
+          }
+        ]
+      },
+      "trailDemo": {
+        "before": "До",
+        "after": "После",
+        "label": "Сравнить карту мира до и после",
+        "note": "Потяните: та же карта мира до караванов и после многих походов.",
+        "alt": "Карта мира со светлой тропой, которую натоптали караваны"
+      },
+      "gamePages": {
+        "rimworld": {
+          "h1": "Моды для RimWorld",
+          "title": "Моды для RimWorld 1.7 и 1.6 от EGYS1N: VibeSwamp",
+          "lead": "Ремонт древностей, карты без края, тропы, стирка и пари с рассказчиком. Всё вышедшее бесплатно лежит в Мастерской Steam."
+        },
+        "zed-zone": {
+          "h1": "Моды для ZED ZONE",
+          "title": "Моды для ZED ZONE и коллекция для кооператива: VibeSwamp",
+          "lead": "Перевод китайских модов прямо в игре, справочник по сборке, прозрачные крыши, электроника для луков и коллекция для кооператива. Всё бесплатно в Мастерской Steam."
+        }
+      },
+      "crumbsLabel": "Где эта страница",
+      "kindFor": {
+        "mod": "мод для {game}",
+        "modpack": "сборка модов для {game}"
+      },
+      "andMore": "и ещё {n}",
+      "inThisPost": "Проекты из этой записи"
     }
   },
   "discord": "https://discord.gg/6K3gXm94SG",
@@ -634,5 +877,31 @@
     "KFSOS Lite": "#262B30",
     "Toi-Late": "#222A26",
     "Soul of Street": "#33291F"
+  },
+  "picker": {
+    "RimWorld": [
+      "ancient-restoration",
+      "rinse-repeat",
+      "ancestral-ruins"
+    ],
+    "ZED ZONE": [
+      "zedzone-coop-pack",
+      "zed-clear-roofs",
+      "zed-circuit"
+    ],
+    "Minecraft": [
+      "kfsos-lite"
+    ],
+    "Project Zomboid": [
+      "rosewood-last-shift"
+    ],
+    "Darkwater": [
+      "belt-lantern"
+    ],
+    "own": [
+      "toi-late",
+      "snowyard",
+      "scrapweld"
+    ]
   }
 }

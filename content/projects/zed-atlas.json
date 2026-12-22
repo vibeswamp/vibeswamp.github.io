@@ -1,0 +1,63 @@
+{
+  "id": "zed-atlas",
+  "order": 99.2,
+  "name": {
+    "en": "ZED Atlas",
+    "uk": "ZED Atlas",
+    "ru": "Атлас сборки · ZED Atlas"
+  },
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "0.1.1, beta",
+    "uk": "0.1.1, бета",
+    "ru": "0.1.1, бета"
+  },
+  "workshopId": "3856757567",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856757567"
+    }
+  ],
+  "summary": {
+    "en": "A guide to your mod list inside the game: the item wiki gets a section with item search, the loaded mods and the crafting stations.",
+    "uk": "Довідник по збірці просто в грі: у вікі предметів з'являється розділ із пошуком предметів, списком завантажених модів і станціями крафту.",
+    "ru": "Справочник по сборке прямо в игре: в вики предметов появляется раздел с поиском предметов, списком загруженных модов и станциями крафта."
+  },
+  "details": {
+    "en": [
+      "Three tabs. Items: search a find by name or ID. Mods: see what has loaded. Stations: workbenches, lathes and printers. Items with a standard wiki card open it straight away.",
+      "Local mod: the second player does not need it. Needs Code Mod Loader.",
+      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+    ],
+    "uk": [
+      "Три вкладки. «Предмети»: шукай знахідку за назвою чи номером. «Моди»: що завантажилося. «Станції»: верстати, токарні верстати й принтери. Річ зі штатною карткою можна одразу відкрити у вікі.",
+      "Локальний мод: другому гравцю ставити його не обов'язково. Потрібен Code Mod Loader.",
+      "Відкрита бета 0.1.1 для Windows. Запуск перевірено на збірці гри 27408832, перевірка у світі гри ще триває."
+    ],
+    "ru": [
+      "Три вкладки. «Предметы»: ищи находку по названию или номеру. «Моды»: что загрузилось. «Станции»: верстаки, токарные станки и принтеры. Вещь со штатной карточкой можно сразу открыть в вики.",
+      "Локальный мод: второму игроку ставить его не обязательно. Нужен Code Mod Loader.",
+      "Открытая бета 0.1.1 для Windows. Запуск проверен на сборке игры 27408832, проверка в мире игры ещё идёт."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zed-atlas/cover.jpg",
+      "caption": {
+        "en": "Workshop cover, drawn by a neural network.",
+        "uk": "Обкладинка в Майстерні, намальована нейромережею.",
+        "ru": "Обложка в Мастерской, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zed-atlas/cover.jpg"
+}

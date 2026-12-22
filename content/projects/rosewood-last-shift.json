@@ -1,0 +1,66 @@
+{
+  "id": "rosewood-last-shift",
+  "order": 10.6,
+  "name": {
+    "en": "Rosewood 89.2 FM: Last Shift",
+    "uk": "Rosewood 89.2 FM: Остання зміна",
+    "ru": "Rosewood 89.2 FM: Последняя смена"
+  },
+  "kind": "modpack",
+  "game": {
+    "en": "Project Zomboid, Build 42",
+    "uk": "Project Zomboid, Build 42",
+    "ru": "Project Zomboid, Build 42"
+  },
+  "status": "inprogress",
+  "version": {
+    "en": "Steam collection, 97 mods, test version",
+    "uk": "колекція Steam, 97 модів, тестова версія",
+    "ru": "коллекция Steam, 97 модов, тестовая версия"
+  },
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856600789"
+    },
+    {
+      "name": "Steam Workshop: Rosewood892",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856600636"
+    }
+  ],
+  "summary": {
+    "en": "A Project Zomboid collection for two friends online: at 14:00 you start the last shift at the Rosewood fire station, with two radios and one question.",
+    "uk": "Збірка Project Zomboid для двох друзів по мережі: о 14:00 ви заступаєте на останню зміну в пожежній частині Роузвуда, у вас дві рації й одне питання.",
+    "ru": "Сборка Project Zomboid для двоих друзей по сети: в 14:00 вы заступаете на последнюю смену в пожарной части Роузвуда, у вас две рации и один вопрос."
+  },
+  "details": {
+    "en": [
+      "Who stays by the window and who goes out for light? My prologue mod Rosewood892 gives the first run: one tunes the radio to 89.2 FM, the other fills a flask, F7 opens a shared summary for both, and the shift ends when someone brings a flashlight up to the fire station's second floor.",
+      "Project Viewpoint in the collection lets you play in first person or over the shoulder, so you have to peek round corners yourself. Pick a car for runs, repair it, store water and settle in. With the VP_Duo settings the first planned horde comes on day five at 22:00.",
+      "A test version for Build 42.23 and Viewpoint 0.1.7.1: a full run for two has not been checked yet, and the prologue's interface is in Russian only. The cover is drawn by a neural network."
+    ],
+    "uk": [
+      "Хто лишиться біля вікна, а хто піде по світло? Мій мод-пролог Rosewood892 дає першу вилазку: один налаштовує рацію на 89.2 FM, другий набирає флягу, F7 відкриває спільне зведення для обох, а зміна закінчується, коли хтось принесе ліхтар на другий поверх пожежної частини.",
+      "Project Viewpoint у збірці дає грати від першої особи або дивитися з-за плеча, тож за ріг доводиться зазирати самому. Обирайте машину для вилазок, лагодьте її, запасайте воду й облаштовуйте частину. За налаштуваннями VP_Duo перша планова орда прийде на п'ятий день о 22:00.",
+      "Тестова версія для Build 42.23 і Viewpoint 0.1.7.1: повне проходження вдвох ще не перевірене, а інтерфейс прологу поки лише російською. Обкладинку намальовано нейромережею."
+    ],
+    "ru": [
+      "Кто останется у окна, а кто пойдёт за светом? Мой мод-пролог Rosewood892 даёт первую вылазку: один настраивает рацию на 89.2 FM, второй наполняет флягу, F7 открывает общую сводку для обоих, а смена заканчивается, когда кто-то приносит фонарь на второй этаж пожарной части.",
+      "Project Viewpoint в сборке даёт играть от первого лица или смотреть из-за плеча, так что за угол приходится заглядывать самому. Выбирайте машину для вылазок, чините её, запасайте воду и обустраивайте часть. По настройкам VP_Duo первая плановая орда придёт на пятый день в 22:00.",
+      "Тестовая версия для Build 42.23 и Viewpoint 0.1.7.1: полное прохождение вдвоём ещё не проверено, а интерфейс пролога пока только на русском. Обложка нарисована нейросетью."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/rosewood-last-shift/cover.jpg",
+      "caption": {
+        "en": "Collection cover, drawn by a neural network.",
+        "uk": "Обкладинка збірки, намальована нейромережею.",
+        "ru": "Обложка сборки, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/rosewood-last-shift/cover.jpg"
+}

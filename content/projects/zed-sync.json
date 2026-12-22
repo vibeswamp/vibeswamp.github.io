@@ -1,0 +1,63 @@
+{
+  "id": "zed-sync",
+  "order": 99.1,
+  "name": {
+    "en": "ZED Sync",
+    "uk": "ZED Sync",
+    "ru": "На связи · ZED Sync"
+  },
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "0.3.1, beta",
+    "uk": "0.3.1, бета",
+    "ru": "0.3.1, бета"
+  },
+  "workshopId": "3856757747",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856757747"
+    }
+  ],
+  "summary": {
+    "en": "For co-op: before a run it shows a short build code in the main menu for the host and the guest, so you see at once whether your mods match.",
+    "uk": "Для кооперативу: перед вилазкою показує в головному меню короткий код збірки в хоста й гостя, щоб одразу було видно, чи збігаються моди.",
+    "ru": "Для кооператива: перед вылазкой показывает в главном меню короткий код сборки у хоста и гостя, чтобы сразу было видно, совпадают ли моды."
+  },
+  "details": {
+    "en": [
+      "One mod for the host and the guest. The code counts the game version, the DLLs from the loader's report and 17 item archives. If something is missing, Sync offers to download it through Steam, and only after you confirm.",
+      "For ZedQuests 0.7.39 on game build 27408832 it prepares a matching local copy from the guest's own subscription. No files come from the host; saves and the Workshop original stay as they are.",
+      "Made for the co-op collection “Before Dark”. Open beta 0.3.1 for Windows; a test on two PCs for this version is still ahead."
+    ],
+    "uk": [
+      "Один мод для хоста й гостя. Код враховує версію гри, DLL зі звіту завантажувача та 17 архівів предметів. Якщо чогось бракує, Sync пропонує докачати це через Steam, і лише після підтвердження.",
+      "Для ZedQuests 0.7.39 на збірці гри 27408832 сам готує сумісну локальну копію з підписки гостя. Файли хоста не передаються, збереження й оригінал у Майстерні лишаються як були.",
+      "Зроблено для кооп-колекції «До темноти встигнемо». Відкрита бета 0.3.1 для Windows; перевірка на двох ПК для цієї версії ще попереду."
+    ],
+    "ru": [
+      "Один мод для хоста и гостя. Код учитывает версию игры, DLL из отчёта загрузчика и 17 архивов предметов. Если чего-то не хватает, Sync предлагает докачать это через Steam, и только после подтверждения.",
+      "Для ZedQuests 0.7.39 на сборке игры 27408832 сам готовит совместимую локальную копию из подписки гостя. Файлы хоста не передаются, сохранения и оригинал в Мастерской остаются как были.",
+      "Сделан для кооп-коллекции «До темноты успеем». Открытая бета 0.3.1 для Windows; проверка на двух ПК для этой версии ещё впереди."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zed-sync/cover.jpg",
+      "caption": {
+        "en": "Workshop cover, drawn by a neural network.",
+        "uk": "Обкладинка в Майстерні, намальована нейромережею.",
+        "ru": "Обложка в Мастерской, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zed-sync/cover.jpg"
+}

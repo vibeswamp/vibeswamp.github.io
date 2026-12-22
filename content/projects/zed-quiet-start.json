@@ -1,0 +1,66 @@
+{
+  "id": "zed-quiet-start",
+  "order": 99.3,
+  "name": {
+    "en": "ZED Quiet Start",
+    "uk": "ZED Quiet Start",
+    "ru": "Тихий старт · ZED Quiet Start"
+  },
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "0.1.1, beta",
+    "uk": "0.1.1, бета",
+    "ru": "0.1.1, бета"
+  },
+  "workshopId": "3856757629",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856757629"
+    }
+  ],
+  "summary": {
+    "en": "A calm start after the crash: one goal on the screen, find the plane wreck, and the whole story stays in the ZedQuests journal.",
+    "uk": "Спокійний початок після аварії: на екрані одна мета — знайти уламки літака, а вся історія лишається в журналі ZedQuests.",
+    "ru": "Спокойное начало после крушения: на экране одна цель — найти обломки самолёта, а вся история остаётся в журнале ZedQuests."
+  },
+  "details": {
+    "en": [
+      "A short hint appears once the world has loaded; the full story is in the ZedQuests journal under J. Chat and other quests stay as they were.",
+      "For the Russian interface: the long notice title is shortened to fit its frame. Both changes can be switched off separately in the UI settings.",
+      "Local mod: the second player does not need it. Needs Code Mod Loader.",
+      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+    ],
+    "uk": [
+      "Коротка підказка з'являється, коли світ уже завантажився; повна історія в журналі ZedQuests на клавіші J. Чат та інші завдання лишаються як були.",
+      "Для російського інтерфейсу: довгий заголовок сповіщень скорочується й поміщається в рамку. Обидві зміни вимикаються окремо в налаштуваннях UI.",
+      "Локальний мод: другому гравцю ставити його не обов'язково. Потрібен Code Mod Loader.",
+      "Відкрита бета 0.1.1 для Windows. Запуск перевірено на збірці гри 27408832, перевірка у світі гри ще триває."
+    ],
+    "ru": [
+      "Короткая подсказка появляется, когда мир уже загрузился; полная история в журнале ZedQuests по клавише J. Чат и другие задания остаются как были.",
+      "Для русского интерфейса: длинный заголовок уведомлений сокращается до «УВЕДОМЛЕНИЕ» и помещается в рамку. Обе правки отключаются по отдельности в настройках UI.",
+      "Локальный мод: второму игроку ставить его не обязательно. Нужен Code Mod Loader.",
+      "Открытая бета 0.1.1 для Windows. Запуск проверен на сборке игры 27408832, проверка в мире игры ещё идёт."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zed-quiet-start/cover.jpg",
+      "caption": {
+        "en": "Workshop cover, drawn by a neural network.",
+        "uk": "Обкладинка в Майстерні, намальована нейромережею.",
+        "ru": "Обложка в Мастерской, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zed-quiet-start/cover.jpg"
+}

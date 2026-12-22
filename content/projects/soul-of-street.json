@@ -8,7 +8,7 @@
     "uk": "Власна гра, Godot",
     "ru": "Собственная игра, Godot"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
@@ -18,13 +18,19 @@
   },
   "details": {
     "en": [
-      "A 3D street brawler on Godot 4.8: the street, the square and the alley, with the Brigadier as the boss at the end. Moves are bought with parts collected in fights. The first version was 2D, about Sector 9 with drones and a boss named Goliath. The project is frozen for now: the fight animations are still being redone."
+      "A 3D street brawler on Godot 4.8. The first version was 2D, about Sector 9 with drones and a boss named Goliath; in autumn it moved to 3D with the street, the square and the alley.",
+      "In December the game was rebuilt around its first night, “Reverse Current”. Ray used to cut off homes for debts at the depot; now his prosthetic arm stores charge from new moves and precise blocks and lets it out as a shock. The route runs from the clinic through the district's addresses to Depot 09 and the fight with the Brigadier.",
+      "Two can play on one PC, Ray and Mara share one charge gauge. The first night is aimed at 10–15 minutes. It is a prototype: there is no voice acting yet."
     ],
     "uk": [
-      "Вулична бійка в 3D на Godot 4.8: вулиця, площа й провулок, а наприкінці бос Бригадир. Прийоми купуються за деталі, зібрані в бою. Перша версія була 2D, про Сектор 9 з дронами й босом Goliath. Зараз проєкт заморожено: анімації бою ще переробляються."
+      "Вулична бійка в 3D на Godot 4.8. Перша версія була 2D, про Сектор 9 з дронами й босом Goliath; восени гра перейшла в 3D з вулицею, площею й провулком.",
+      "У грудні гру перезібрано навколо першої ночі «Зворотний струм». Рей колись відключав будинки за борги в депо, а тепер його протез руки накопичує заряд від нових прийомів і точного захисту й б'є струмом. Шлях веде від травмпункту адресами району до Депо 09 і бою з Бригадиром.",
+      "Грати можна вдвох на одному ПК, у Рея й Мари одна шкала заряду. Перша ніч розрахована на 10–15 хвилин. Це прототип: озвучення поки немає."
     ],
     "ru": [
-      "Уличная драка в 3D на Godot 4.8: улица, площадь и переулок, а в конце босс Бригадир. Приёмы покупаются за детали, собранные в бою. Первый вариант был в 2D, про Сектор 9 с дронами и боссом Goliath. Сейчас проект заморожен: анимации боя ещё переделываются."
+      "Уличная драка в 3D на Godot 4.8. Первый вариант был в 2D, про Сектор 9 с дронами и боссом Goliath; осенью игра перешла в 3D с улицей, площадью и переулком.",
+      "В декабре игра пересобрана вокруг первой ночи «Обратный ток». Рэй работал на депо и отключал дома за долги, а теперь его протез руки копит заряд от новых приёмов и точной защиты и бьёт током. Путь идёт от травмпункта по адресам района к Депо 09 и бою с Бригадиром.",
+      "Играть можно вдвоём на одном ПК, у Рэя и Мары одна шкала заряда. Первая ночь рассчитана на 10–15 минут. Это прототип: озвучки пока нет."
     ]
   },
   "gallery": [

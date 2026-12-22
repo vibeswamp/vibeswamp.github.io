@@ -1,0 +1,63 @@
+{
+  "id": "zed-circuit",
+  "order": 99.5,
+  "name": {
+    "en": "ZED Circuit",
+    "uk": "ZED Circuit",
+    "ru": "Контур · ZED Circuit"
+  },
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "0.1.1, beta",
+    "uk": "0.1.1, бета",
+    "ru": "0.1.1, бета"
+  },
+  "workshopId": "3856757712",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856757712"
+    }
+  ],
+  "summary": {
+    "en": "Garage electronics for bows and crossbows: Circuit changes how arrows fly, with six ranks, its own charge and a heat gauge.",
+    "uk": "Гаражна електроніка для луків і арбалетів: Контур змінює політ стріл, у нього шість рангів, власний заряд і шкала нагріву.",
+    "ru": "Гаражная электроника для луков и арбалетов: Контур меняет полёт стрел, у него шесть рангов, свой заряд и шкала нагрева."
+  },
+  "details": {
+    "en": [
+      "You start with the home-made profile; the other five open as your rank grows and you visit the workshop: two workbenches, two lathes and a metal printer, in any order.",
+      "Home switches profiles, Shift + Home shows progress; each character keeps their own. Single-player only: in multiplayer Circuit turns itself off. Needs Code Mod Loader.",
+      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+    ],
+    "uk": [
+      "Починаєш із профілю «Саморобка», решта п'ять відкриваються з ростом рангу й відвідинами майстерні: два верстати, два токарні верстати й принтер по металу, у будь-якому порядку.",
+      "Home перемикає профілі, Shift + Home показує прогрес; у кожного персонажа він свій. Лише для одиночної гри: у мережевій Контур вимикається. Потрібен Code Mod Loader.",
+      "Відкрита бета 0.1.1 для Windows. Запуск перевірено на збірці гри 27408832, перевірка у світі гри ще триває."
+    ],
+    "ru": [
+      "Начинаешь с профиля «Самосбор», остальные пять открываются с ростом ранга и визитами в мастерскую: два верстака, два токарных станка и принтер по металлу, в любом порядке.",
+      "Home переключает профили, Shift + Home показывает прогресс; у каждого персонажа он свой. Только для одиночной игры: в сетевой Контур отключается. Нужен Code Mod Loader.",
+      "Открытая бета 0.1.1 для Windows. Запуск проверен на сборке игры 27408832, проверка в мире игры ещё идёт."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zed-circuit/cover.jpg",
+      "caption": {
+        "en": "Workshop cover, drawn by a neural network.",
+        "uk": "Обкладинка в Майстерні, намальована нейромережею.",
+        "ru": "Обложка в Мастерской, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zed-circuit/cover.jpg"
+}

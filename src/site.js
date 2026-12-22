@@ -969,14 +969,108 @@
     }
   });
 
+  // ---------- «What do you play?» on the home page ----------
+  // A chip shows the works for its game without leaving the page; «Pick for me» takes a random one of everything listed.
+  page(() => {
+    const box = document.querySelector(".picker");
+    if (!box) return;
+    const chips = [...box.querySelectorAll(".pick-chip")];
+    const panels = [...box.querySelectorAll(".pick-panel")];
+    const random = box.querySelector(".pick-random");
+    const spot = box.querySelector('.pick-panel[data-pick="any"] .pick-list');
+    const all = [...box.querySelectorAll('.pick-panel:not([data-pick="any"]) .pick-item')];
+    const KEY = "vs-pick";
+    let last = null;
+    const show = (key) => {
+      for (const c of chips) c.setAttribute("aria-current", String(c.dataset.pick === key));
+      for (const p of panels) p.hidden = p.dataset.pick !== key;
+    };
+    const roll = () => {
+      const pool = all.filter((x) => x !== last);
+      last = pool[Math.floor(Math.random() * pool.length)];
+      const copy = last.cloneNode(true);
+      copy.hidden = false;
+      spot.replaceChildren(copy);
+      random.textContent = random.dataset.again;
+    };
+    for (const c of chips) c.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const key = c.dataset.pick;
+      if (key === "any") roll();
+      else try { localStorage.setItem(KEY, key); } catch {}
+      show(key);
+      Sound.play(key === "any" ? "plop" : "tick");
+    });
+    random.hidden = false;
+    // a returning visitor finds the game they picked last time
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch {}
+    if (saved && saved !== "any" && chips.some((c) => c.dataset.pick === saved)) show(saved);
+  });
+
+  // ---------- repair a find (Ancient Restoration) ----------
+  page(() => {
+    for (const box of document.querySelectorAll(".fixer")) {
+      const items = JSON.parse(box.dataset.items);
+      const pic = box.querySelector(".fixer-pic");
+      const name = box.querySelector(".fixer-name");
+      const stage = box.querySelector(".fixer-stage");
+      const dots = box.querySelector(".fixer-dots");
+      const go = box.querySelector(".fixer-go");
+      let i = 0, at = 0;
+      const draw = () => {
+        const it = items[i];
+        const end = at === it.stages.length - 1;
+        pic.style.setProperty("--i", it.from + at);
+        name.textContent = it.name;
+        stage.textContent = it.stages[at];
+        dots.replaceChildren(...it.stages.map((_, k) => {
+          const d = document.createElement("i");
+          if (k <= at) d.className = "on";
+          return d;
+        }));
+        go.textContent = end ? go.dataset.next : go.dataset.go;
+      };
+      go.addEventListener("click", () => {
+        if (at < items[i].stages.length - 1) {
+          at++;
+          if (!calm.matches && pic.animate) pic.animate([{ transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 140 });
+          Sound.play("tick");
+        } else {
+          i = (i + 1) % items.length;
+          at = 0;
+          Sound.play("plop");
+        }
+        draw();
+      });
+      draw();
+      box.hidden = false;
+    }
+  });
+
+  // ---------- the trail before and after (Trodden Trails) ----------
+  page(() => {
+    for (const box of document.querySelectorAll(".trail-demo")) {
+      const range = box.querySelector("input");
+      range.addEventListener("input", () => box.style.setProperty("--x", `${range.value}%`));
+    }
+  });
+
   // ---------- the mods page: tabs by game (plain links to the sections without JS) ----------
   page(() => {
     const tabs = [...document.querySelectorAll(".subtab")];
     if (!tabs.length) return;
     const fams = [...document.querySelectorAll(".fam")];
+  // the blog uses the same tabs: rows carry the games they are about, a month without rows steps aside
+  const rows = [...document.querySelectorAll(".blog-page .post-row")];
+  const months = [...document.querySelectorAll(".blog-page .month")];
     const pick = (fam, scroll) => {
       for (const t of tabs) t.setAttribute("aria-current", t.dataset.fam === fam ? "true" : "false");
       for (const f of fams) f.hidden = !!fam && f.dataset.fam !== fam;
+    for (const r of rows) r.hidden = !!fam && !(r.dataset.fams || "").split(" ").includes(fam);
+    for (const m of months) m.hidden = !m.querySelector(".post-row:not([hidden])");
       if (scroll) document.querySelector(".subtabs")?.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
     };
     for (const t of tabs) t.addEventListener("click", (e) => {
@@ -1036,7 +1130,7 @@
       if (u.pathname + u.search === shown && u.hash) return null;   // an anchor on this page
       return u;
     };
-    const HEAD = 'meta[name="description"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], script[type="application/ld+json"]';
+    const HEAD = 'meta[name="description"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], script[type="application/ld+json"], meta[name^="twitter:"]';
     let ctl = null;
     const go = async (url, { push = true, y = null } = {}) => {
       ctl?.abort();
@@ -1075,7 +1169,7 @@
       // the one page script outside site.js on these pages: Klyop the pet on the creative page
       if (document.querySelector(".pet")) {
         const s = document.createElement("script");
-        s.src = "/pet.js";
+        s.src = doc.querySelector('script[src^="/pet.js"]')?.getAttribute("src") || "/pet.js";
         s.onload = s.onerror = () => s.remove();
         body.append(s);
       }

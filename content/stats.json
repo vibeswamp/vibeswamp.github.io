@@ -1,84 +1,132 @@
 {
-  "fetchedAt": "2026-11-20",
+  "fetchedAt": "2026-12-22",
   "items": {
     "ancient-restoration": {
-      "subscriptions": 309,
-      "lifetimeSubscriptions": 389,
-      "favorited": 48,
-      "views": 1523,
+      "subscriptions": 410,
+      "lifetimeSubscriptions": 552,
+      "favorited": 64,
+      "views": 2016,
       "created": "2026-10-18",
-      "updated": "2026-11-17"
+      "updated": "2026-12-22"
     },
     "seamless-world": {
-      "subscriptions": 229,
-      "lifetimeSubscriptions": 317,
-      "favorited": 95,
-      "views": 1744,
+      "subscriptions": 250,
+      "lifetimeSubscriptions": 395,
+      "favorited": 101,
+      "views": 2108,
       "created": "2026-10-19",
       "updated": "2026-11-19"
     },
     "trodden-trails": {
-      "subscriptions": 154,
-      "lifetimeSubscriptions": 171,
-      "favorited": 21,
-      "views": 544,
+      "subscriptions": 197,
+      "lifetimeSubscriptions": 234,
+      "favorited": 29,
+      "views": 663,
       "created": "2026-11-06",
-      "updated": "2026-11-12"
+      "updated": "2026-12-11"
     },
     "belt-lantern": {
-      "downloads": 913,
+      "downloads": 991,
       "versions": 4,
       "created": "2026-04-03",
       "updated": "2026-04-03",
-      "counted": "2026-11-20"
+      "counted": "2026-12-22"
     },
     "ancestral-ruins": {
-      "subscriptions": 26,
-      "lifetimeSubscriptions": 30,
-      "favorited": 11,
-      "views": 227,
+      "subscriptions": 34,
+      "lifetimeSubscriptions": 44,
+      "favorited": 13,
+      "views": 296,
       "created": "2026-10-31",
       "updated": "2026-11-17"
     },
     "ancient-obsession": {
-      "subscriptions": 16,
-      "lifetimeSubscriptions": 21,
-      "favorited": 2,
-      "views": 265,
+      "subscriptions": 21,
+      "lifetimeSubscriptions": 28,
+      "favorited": 3,
+      "views": 342,
       "created": "2026-10-31",
-      "updated": "2026-11-12"
+      "updated": "2026-12-11"
     },
     "challenges-wagers": {
-      "subscriptions": 5,
-      "lifetimeSubscriptions": 6,
-      "favorited": 2,
-      "views": 148,
+      "subscriptions": 6,
+      "lifetimeSubscriptions": 10,
+      "favorited": 5,
+      "views": 195,
       "created": "2026-11-06",
-      "updated": "2026-11-12"
+      "updated": "2026-12-11"
     },
     "told-twice": {
-      "subscriptions": 41,
-      "lifetimeSubscriptions": 46,
-      "favorited": 7,
-      "views": 287,
+      "subscriptions": 46,
+      "lifetimeSubscriptions": 69,
+      "favorited": 8,
+      "views": 380,
       "created": "2026-10-31",
-      "updated": "2026-11-17"
+      "updated": "2026-12-11"
     },
     "shelf-life": {
-      "subscriptions": 51,
-      "lifetimeSubscriptions": 66,
-      "favorited": 6,
-      "views": 320,
+      "subscriptions": 84,
+      "lifetimeSubscriptions": 103,
+      "favorited": 7,
+      "views": 454,
       "created": "2026-11-08",
-      "updated": "2026-11-17"
+      "updated": "2026-11-26"
     },
     "rinse-repeat": {
-      "subscriptions": 29,
-      "lifetimeSubscriptions": 31,
-      "favorited": 3,
-      "views": 129,
+      "subscriptions": 85,
+      "lifetimeSubscriptions": 95,
+      "favorited": 9,
+      "views": 266,
       "created": "2026-11-12",
       "updated": "2026-11-16"
+    },
+    "zedzone-mod-translation": {
+      "subscriptions": 128,
+      "lifetimeSubscriptions": 143,
+      "favorited": 7,
+      "views": 521,
+      "created": "2026-12-14",
+      "updated": "2026-12-15"
+    },
+    "zed-atlas": {
+      "subscriptions": 35,
+      "lifetimeSubscriptions": 38,
+      "favorited": 0,
+      "views": 64,
+      "created": "2026-12-15",
+      "updated": "2026-12-15"
+    },
+    "zed-circuit": {
+      "subscriptions": 12,
+      "lifetimeSubscriptions": 14,
+      "favorited": 1,
+      "views": 65,
+      "created": "2026-12-15",
+      "updated": "2026-12-15"
+    },
+    "zed-clear-roofs": {
+      "subscriptions": 41,
+      "lifetimeSubscriptions": 46,
+      "favorited": 1,
+      "views": 71,
+      "created": "2026-12-15",
+      "updated": "2026-12-15"
+    },
+    "zed-quiet-start": {
+      "subscriptions": 28,
+      "lifetimeSubscriptions": 31,
+      "favorited": 0,
+      "views": 43,
+      "created": "2026-12-15",
+      "updated": "2026-12-15"
+    },
+    "zed-sync": {
+      "subscriptions": 37,
+      "lifetimeSubscriptions": 41,
+      "favorited": 1,
+      "views": 126,
+      "created": "2026-12-15",
+      "updated": "2026-12-15"
     }
   }
 }

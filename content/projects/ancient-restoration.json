@@ -10,9 +10,9 @@
   },
   "status": "released",
   "version": {
-    "en": "0.8.4",
-    "uk": "0.8.4",
-    "ru": "0.8.4"
+    "en": "0.9.0",
+    "uk": "0.9.0",
+    "ru": "0.9.0"
   },
   "workshopId": "3822574440",
   "image": "assets/ancient-restoration/07-keyart.jpg",
@@ -32,15 +32,15 @@
   "details": {
     "en": [
       "Rusted turrets, dead generators, vault doors, lamps, crates and furniture can be brought back. Each stage looks different, so a quick patch-up and a proper repair are easy to tell apart.",
-      "A restored piece works a little worse than a new one, but you get it earlier and cheaper. 204 restoration options, eight languages."
+      "A restored piece works a little worse than a new one, but you get it earlier and cheaper. 207 restoration options, nine languages."
     ],
     "uk": [
       "Іржаві турелі, мертві генератори, двері сховищ, лампи, ящики й меблі можна повернути до життя. Кожна стадія виглядає по-своєму, тож швидку латку легко відрізнити від справжнього ремонту.",
-      "Відремонтована річ працює трохи гірше за нову, зате дістається раніше й дешевше. 204 варіанти реставрації, вісім мов."
+      "Відремонтована річ працює трохи гірше за нову, зате дістається раніше й дешевше. 207 варіантів реставрації, дев'ять мов."
     ],
     "ru": [
       "Ржавые турели, мёртвые генераторы, двери хранилищ, лампы, ящики и мебель можно вернуть к жизни. Каждая стадия выглядит по-своему, так что быструю латку легко отличить от настоящего ремонта.",
-      "Восстановленная вещь работает чуть хуже новой, зато достаётся раньше и дешевле. 204 варианта реставрации, восемь языков."
+      "Восстановленная вещь работает чуть хуже новой, зато достаётся раньше и дешевле. 207 вариантов реставрации, девять языков."
     ]
   },
   "plans": {

@@ -54,7 +54,7 @@ section{padding:24px 0}section>h2{font-size:24px;margin-bottom:14px}
 .steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 52px;position:relative}
 .steps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:700;display:grid;place-items:center;font-size:14px}
-.steps b{display:block}.why{margin:14px 0 0;padding:12px 16px;border-left:3px solid var(--accent);font-family:Bitter,Georgia,serif;font-size:18px}
+.steps b{display:block}.why{margin:14px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;font-family:Bitter,Georgia,serif;font-size:18px}
 .tools{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.tools li{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--card)}
 .story{margin:0;font-size:18px;max-width:46em}.about h3{font-size:18px;margin:20px 0 10px}
 .exp{list-style:none;padding:0;margin:0;display:grid;gap:10px}.exp li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.exp b{display:block}

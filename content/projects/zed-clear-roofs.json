@@ -1,0 +1,63 @@
+{
+  "id": "zed-clear-roofs",
+  "order": 99.4,
+  "name": {
+    "en": "ZED Clear Roofs",
+    "uk": "ZED Clear Roofs",
+    "ru": "Прозрачные крыши · ZED Clear Roofs"
+  },
+  "kind": "mod",
+  "game": {
+    "en": "ZED ZONE",
+    "uk": "ZED ZONE",
+    "ru": "ZED ZONE"
+  },
+  "status": "released",
+  "version": {
+    "en": "0.1.1, beta",
+    "uk": "0.1.1, бета",
+    "ru": "0.1.1, бета"
+  },
+  "workshopId": "3856757667",
+  "page": true,
+  "ludeon": false,
+  "platforms": [
+    {
+      "name": "Steam Workshop",
+      "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3856757667"
+    }
+  ],
+  "summary": {
+    "en": "Roofs of houses, camp tents and fortresses turn more see-through when the game opens the view inside.",
+    "uk": "Дахи будинків, наметів табору й укріплень стають прозорішими, коли гра відкриває огляд усередині.",
+    "ru": "Крыши домов, палаток лагеря и укреплений становятся прозрачнее, когда игра открывает обзор внутри."
+  },
+  "details": {
+    "en": [
+      "The game still decides when to show a room, so there is no extra key. The strength is FadeGain under View, from 1 to 5: 2.2 by default, and 1 brings back the usual look.",
+      "Local mod: the second player does not need it. Needs Code Mod Loader.",
+      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+    ],
+    "uk": [
+      "Коли показати приміщення, як і раніше вирішує гра, окрема клавіша не потрібна. Силу ефекту задає FadeGain у розділі View, від 1 до 5: типово 2.2, а 1 повертає звичний вигляд.",
+      "Локальний мод: другому гравцю ставити його не обов'язково. Потрібен Code Mod Loader.",
+      "Відкрита бета 0.1.1 для Windows. Запуск перевірено на збірці гри 27408832, перевірка у світі гри ще триває."
+    ],
+    "ru": [
+      "Когда показать помещение, по-прежнему решает игра, отдельная клавиша не нужна. Силу эффекта задаёт FadeGain в разделе View, от 1 до 5: по умолчанию 2.2, а 1 возвращает обычный вид.",
+      "Локальный мод: второму игроку ставить его не обязательно. Нужен Code Mod Loader.",
+      "Открытая бета 0.1.1 для Windows. Запуск проверен на сборке игры 27408832, проверка в мире игры ещё идёт."
+    ]
+  },
+  "gallery": [
+    {
+      "file": "assets/zed-clear-roofs/cover.jpg",
+      "caption": {
+        "en": "Workshop cover, drawn by a neural network.",
+        "uk": "Обкладинка в Майстерні, намальована нейромережею.",
+        "ru": "Обложка в Мастерской, нарисована нейросетью."
+      }
+    }
+  ],
+  "image": "assets/zed-clear-roofs/cover.jpg"
+}
