@@ -16,7 +16,7 @@ On 15 December 2026 five new ZED ZONE mods and two packs for playing together ca
 - [ZED Clear Roofs](/projects/zed-clear-roofs/) makes roofs more see-through when the game opens the view inside.
 - [ZED Circuit](/projects/zed-circuit/) changes how arrows from bows and crossbows fly, single-player only.
 
-All of them need Code Mod Loader. Start-up is checked on game build 27408832; checks in the game world and on two PCs are still ahead.
+All of them need Code Mod Loader. Start-up has been checked on game build 27408832; checks in the game world and on two PCs are still ahead.
 
 **Before Dark**
 

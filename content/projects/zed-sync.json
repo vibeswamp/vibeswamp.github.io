@@ -34,12 +34,12 @@
   },
   "details": {
     "en": [
-      "One mod for the host and the guest. The code counts the game version, the DLLs from the loader's report and 17 item archives. If something is missing, Sync offers to download it through Steam, and only after you confirm.",
+      "One mod for the host and the guest. The code covers the game version, the DLLs in the loader's report and 17 item archives. If something is missing, Sync offers to download it through Steam, and only after you confirm.",
       "For ZedQuests 0.7.39 on game build 27408832 it prepares a matching local copy from the guest's own subscription. No files come from the host; saves and the Workshop original stay as they are.",
       "Made for the co-op collection “Before Dark”. Open beta 0.3.1 for Windows; a test on two PCs for this version is still ahead."
     ],
     "uk": [
-      "Один мод для хоста й гостя. Код враховує версію гри, DLL зі звіту завантажувача та 17 архівів предметів. Якщо чогось бракує, Sync пропонує докачати це через Steam, і лише після підтвердження.",
+      "Один мод для хоста й гостя. Код враховує версію гри, DLL зі звіту завантажувача та 17 архівів предметів. Якщо чогось бракує, Sync пропонує дозавантажити це через Steam, і лише після підтвердження.",
       "Для ZedQuests 0.7.39 на збірці гри 27408832 сам готує сумісну локальну копію з підписки гостя. Файли хоста не передаються, збереження й оригінал у Майстерні лишаються як були.",
       "Зроблено для кооп-колекції «До темноти встигнемо». Відкрита бета 0.3.1 для Windows; перевірка на двох ПК для цієї версії ще попереду."
     ],

@@ -29,7 +29,7 @@
   "strings": {
     "en": {
       "locale": "en-GB",
-      "title": "VibeSwamp: mods for RimWorld and ZED ZONE, own games",
+      "title": "VibeSwamp: mods for RimWorld and ZED ZONE, plus my own games",
       "description": "Free mods by EGYS1N for RimWorld 1.7 and 1.6, ZED ZONE and Darkwater, modpacks for Minecraft and Project Zomboid, and games of my own, made in Ukraine.",
       "lead": "Mods and games by EGYS1N, made in Ukraine.",
       "about": "Here you repair ancient turrets, wash a dead man's shirt and wear a road across the map just by walking. Every mod that is out is free.",
@@ -193,7 +193,7 @@
       "themeDay": "[CHRN] Dawn. Count water, limbs, and the door.",
       "modsTitle": "Mods for RimWorld, ZED ZONE, Darkwater and other games",
       "modsDesc": "All VibeSwamp mods by game: RimWorld 1.7 and 1.6, ZED ZONE, Darkwater, Minecraft and PEAK. What each one does, screenshots, and where to get it for free.",
-      "gamesTitle": "Games by EGYS1N on Unreal Engine and Godot",
+      "gamesTitle": "Games by EGYS1N made with Unreal Engine and Godot",
       "gamesDesc": "Games EGYS1N is making alone: Toi-Late, SCRAPWELD, SnowYard, Dungeons & Friends and others. Screenshots from the current builds and what is on hold.",
       "packsTitle": "Modpacks for RimWorld, ZED ZONE, Minecraft and Zomboid",
       "packsDesc": "Modpacks by VibeSwamp: The Rim Remembers for RimWorld, a co-op collection for ZED ZONE, KFSOS Lite for Minecraft and Rosewood for Project Zomboid.",
@@ -262,10 +262,10 @@
         "zed-zone": {
           "h1": "Mods for ZED ZONE",
           "title": "ZED ZONE mods and a co-op collection: VibeSwamp",
-          "lead": "In-game translation of Chinese mods, a guide to your mod list, clearer roofs, electronics for bows and a collection for co-op. All on the Steam Workshop, free."
+          "lead": "In-game translation of Chinese mods, a guide to your mod list, see-through roofs, electronics for bows and a collection for co-op. All on the Steam Workshop, free."
         }
       },
-      "crumbsLabel": "Where this page is",
+      "crumbsLabel": "Breadcrumb",
       "kindFor": {
         "mod": "mod for {game}",
         "modpack": "modpack for {game}"
@@ -285,7 +285,7 @@
       "released": "Вийшло",
       "notOut": "Ще не вийшло",
       "blog": "Блог",
-      "blogLead": "Випуски, оновлення й числа з майстерні Steam, кожне з датою.",
+      "blogLead": "Випуски, оновлення й числа з майстерні Steam, усе з датами.",
       "allPosts": "Усі записи",
       "feed": "Стрічка RSS",
       "latest": "Останнє в блозі",
@@ -448,7 +448,7 @@
       "packsTitle": "Збірки модів для RimWorld, ZED ZONE, Minecraft і Zomboid",
       "packsDesc": "Збірки VibeSwamp: The Rim Remembers для RimWorld, кооп-колекція для ZED ZONE, KFSOS Lite для Minecraft і Роузвуд для Project Zomboid.",
       "blogTitle": "Оновлення модів та ігор",
-      "blogDesc": "Блог VibeSwamp: нові моди, оновлення для RimWorld і ZED ZONE, як ідуть справи з іграми та числа з Майстерні Steam, кожне з датою.",
+      "blogDesc": "Блог VibeSwamp: нові моди, оновлення для RimWorld і ZED ZONE, як ідуть справи з іграми та числа з майстерні Steam, усе з датами.",
       "home": "Головна",
       "pickTitle": "У що граєте?",
       "pickOwn": "Ігри VibeSwamp",
@@ -499,23 +499,23 @@
       "trailDemo": {
         "before": "До",
         "after": "Після",
-        "label": "Порівняти карту світу до і після",
-        "note": "Потягніть: та сама карта світу до караванів і після багатьох походів.",
-        "alt": "Карта світу зі світлою стежкою, яку протоптали каравани"
+        "label": "Порівняти мапу світу до і після",
+        "note": "Потягніть: та сама мапа світу до караванів і після багатьох походів.",
+        "alt": "Мапа світу зі світлою стежкою, яку протоптали каравани"
       },
       "gamePages": {
         "rimworld": {
           "h1": "Моди для RimWorld",
           "title": "Моди для RimWorld 1.7 і 1.6 від EGYS1N: VibeSwamp",
-          "lead": "Ремонт старовини, карти без краю, стежки, прання й парі з оповідачем. Усе, що вийшло, безкоштовно лежить у Майстерні Steam."
+          "lead": "Ремонт старовини, карти без краю, стежки, прання й парі з оповідачем. Усе, що вийшло, безкоштовно лежить у майстерні Steam."
         },
         "zed-zone": {
           "h1": "Моди для ZED ZONE",
           "title": "Моди для ZED ZONE і колекція для кооперативу: VibeSwamp",
-          "lead": "Переклад китайських модів просто в грі, довідник зі збірки, прозорі дахи, електроніка для луків і колекція для кооперативу. Усе безкоштовно в Майстерні Steam."
+          "lead": "Переклад китайських модів просто в грі, довідник зі збірки, прозорі дахи, електроніка для луків і колекція для кооперативу. Усе безкоштовно в майстерні Steam."
         }
       },
-      "crumbsLabel": "Де ця сторінка",
+      "crumbsLabel": "Шлях до сторінки",
       "kindFor": {
         "mod": "мод для {game}",
         "modpack": "збірка модів для {game}"
@@ -535,7 +535,7 @@
       "released": "Вышло",
       "notOut": "Ещё не вышло",
       "blog": "Блог",
-      "blogLead": "Выпуски, обновления и числа из мастерской Steam, каждое с датой.",
+      "blogLead": "Выпуски, обновления и числа из мастерской Steam, всё с датами.",
       "allPosts": "Все записи",
       "feed": "Лента RSS",
       "latest": "Последнее в блоге",
@@ -698,7 +698,7 @@
       "packsTitle": "Сборки модов для RimWorld, ZED ZONE, Minecraft и Zomboid",
       "packsDesc": "Сборки VibeSwamp: The Rim Remembers для RimWorld, кооп-коллекция для ZED ZONE, KFSOS Lite для Minecraft и Роузвуд для Project Zomboid.",
       "blogTitle": "Обновления модов и игр",
-      "blogDesc": "Блог VibeSwamp: новые моды, обновления для RimWorld и ZED ZONE, как идут дела с играми и числа из Мастерской Steam, каждое с датой.",
+      "blogDesc": "Блог VibeSwamp: новые моды, обновления для RimWorld и ZED ZONE, как идут дела с играми и числа из мастерской Steam, всё с датами.",
       "home": "Главная",
       "pickTitle": "Во что играете?",
       "pickOwn": "Игры VibeSwamp",
@@ -757,15 +757,15 @@
         "rimworld": {
           "h1": "Моды для RimWorld",
           "title": "Моды для RimWorld 1.7 и 1.6 от EGYS1N: VibeSwamp",
-          "lead": "Ремонт древностей, карты без края, тропы, стирка и пари с рассказчиком. Всё вышедшее бесплатно лежит в Мастерской Steam."
+          "lead": "Ремонт древностей, карты без края, тропы, стирка и пари с рассказчиком. Всё вышедшее бесплатно лежит в мастерской Steam."
         },
         "zed-zone": {
           "h1": "Моды для ZED ZONE",
           "title": "Моды для ZED ZONE и коллекция для кооператива: VibeSwamp",
-          "lead": "Перевод китайских модов прямо в игре, справочник по сборке, прозрачные крыши, электроника для луков и коллекция для кооператива. Всё бесплатно в Мастерской Steam."
+          "lead": "Перевод китайских модов прямо в игре, справочник по сборке, прозрачные крыши, электроника для луков и коллекция для кооператива. Всё бесплатно в мастерской Steam."
         }
       },
-      "crumbsLabel": "Где эта страница",
+      "crumbsLabel": "Путь к странице",
       "kindFor": {
         "mod": "мод для {game}",
         "modpack": "сборка модов для {game}"

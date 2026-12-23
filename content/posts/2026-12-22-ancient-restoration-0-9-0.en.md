@@ -10,9 +10,9 @@ summary: Shelves keep their ancient look, coolers no longer heat their own room,
 
 **Fixed**
 
-- Restored shelves, crates and lockers keep their ancient picture. Another mod could swap in its own before, and the crate turned into a red square with an X or a stretched shelf. Things you have already restored are fixed on load.
+- Restored shelves, crates and lockers keep their ancient picture. Previously, another mod could swap in its own, and the crate turned into a red square with an X or a stretched shelf. Things you have already restored are fixed on load.
 - A restored cooler no longer heats its own room. In the middle of a closed room it only cools; in a wall it still vents the heat outside.
-- A colonist on a restored ancient bed is seen whole, not just the head.
+- You now see the whole colonist on a restored ancient bed, not just the head.
 - The "Still needed" line is readable again. It was garbled in RimWorld 1.7.
 - A restored monitor or drip no longer stacks with an ordinary one: the bigger bonus stays.
 

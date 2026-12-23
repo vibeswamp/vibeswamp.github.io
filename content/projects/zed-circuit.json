@@ -34,17 +34,17 @@
   },
   "details": {
     "en": [
-      "You start with the home-made profile; the other five open as your rank grows and you visit the workshop: two workbenches, two lathes and a metal printer, in any order.",
+      "You start with the home-made profile; the other five unlock as your rank grows and you visit the workshop: two workbenches, two lathes and a metal printer, in any order.",
       "Home switches profiles, Shift + Home shows progress; each character keeps their own. Single-player only: in multiplayer Circuit turns itself off. Needs Code Mod Loader.",
-      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+      "Open beta 0.1.1 for Windows. Start-up has been checked on game build 27408832; checks in the game world are still going on."
     ],
     "uk": [
-      "Починаєш із профілю «Саморобка», решта п'ять відкриваються з ростом рангу й відвідинами майстерні: два верстати, два токарні верстати й принтер по металу, у будь-якому порядку.",
+      "Починаєте з профілю «Саморобка», решта п'ять відкриваються, коли росте ранг і ви відвідуєте майстерню: два верстаки, два токарні верстати й принтер по металу, у будь-якому порядку.",
       "Home перемикає профілі, Shift + Home показує прогрес; у кожного персонажа він свій. Лише для одиночної гри: у мережевій Контур вимикається. Потрібен Code Mod Loader.",
       "Відкрита бета 0.1.1 для Windows. Запуск перевірено на збірці гри 27408832, перевірка у світі гри ще триває."
     ],
     "ru": [
-      "Начинаешь с профиля «Самосбор», остальные пять открываются с ростом ранга и визитами в мастерскую: два верстака, два токарных станка и принтер по металлу, в любом порядке.",
+      "Начинаете с профиля «Самосбор», остальные пять открываются, когда растёт ранг и вы посещаете мастерскую: два верстака, два токарных станка и принтер по металлу, в любом порядке.",
       "Home переключает профили, Shift + Home показывает прогресс; у каждого персонажа он свой. Только для одиночной игры: в сетевой Контур отключается. Нужен Code Mod Loader.",
       "Открытая бета 0.1.1 для Windows. Запуск проверен на сборке игры 27408832, проверка в мире игры ещё идёт."
     ]

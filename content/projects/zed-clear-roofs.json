@@ -36,7 +36,7 @@
     "en": [
       "The game still decides when to show a room, so there is no extra key. The strength is FadeGain under View, from 1 to 5: 2.2 by default, and 1 brings back the usual look.",
       "Local mod: the second player does not need it. Needs Code Mod Loader.",
-      "Open beta 0.1.1 for Windows. Start-up is checked on game build 27408832; checks in the game world are still going on."
+      "Open beta 0.1.1 for Windows. Start-up has been checked on game build 27408832; checks in the game world are still going on."
     ],
     "uk": [
       "Коли показати приміщення, як і раніше вирішує гра, окрема клавіша не потрібна. Силу ефекту задає FadeGain у розділі View, від 1 до 5: типово 2.2, а 1 повертає звичний вигляд.",
