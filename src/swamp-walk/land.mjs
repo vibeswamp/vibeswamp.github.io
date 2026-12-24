@@ -18,10 +18,17 @@ export const LANDMARKS = [
 ];
 
 // Each waypoint is [x, z, height]. Carve the trails after stamping the cliffs.
-const SHORE = [
-  [0, 23, 0.98], [-7, 25, 0.96], [-14, 23, 0.88], [-20, 17, 1.01],
-  [-24, 10, 1.08], [-27, 0, 0.96], [-24, -11, 1.00], [-17, -20, 1.12],
+const SHORE_WEST = [
+  [-14, 23, 0.88], [-20, 17, 1.01], [-24, 10, 1.08], [-27, 0, 0.96], [-24, -11, 1.00], [-17, -20, 1.12],
 ];
+// The walked and painted shore path: from the porch it passes south of the shack and turns north between the
+// shack's corner and the reed ledge, so it never runs into the built walls (x -6.5..-2.4, z 23.9..27.2).
+const SHORE = [
+  [0, 23, 0.98], [-2.6, 22.8, 0.97], [-6.6, 22.75, 0.9], [-7.4, 24.55, 0.94], [-10, 24.3, 0.91], ...SHORE_WEST,
+];
+// The bank itself was graded along the older straight line to the shack. The ground keeps that shape, so the
+// shore, the reed ledge and the floor under the shack stay where they were when only the dirt path moved.
+const SHORE_BED = [[0, 23, 0.98], [-7, 25, 0.96], ...SHORE_WEST];
 const RISE = [
   [17, 1, 1.02], [21, -3, 1.00], [24, -7, 1.16], [27, -11, 1.48],
   [28, -17, 2.58], [25, -24, 3.96], [19, -29, 5.38], [12, -31, 6.04], [8, -34, 6.16],
@@ -47,7 +54,9 @@ export const WATER_EXITS = [
   DAY_FORD_EXIT,
 ];
 
-const TRAILS = [SHORE, RISE, DESCENT];
+// The walked paths; grass, reeds and lanterns keep off them (trailDistance below).
+export const TRAILS = [SHORE, RISE, DESCENT];
+const BEDS = [SHORE_BED, RISE, DESCENT];
 const CREEK = [[-70, -41], [-49, -32], [-32, -24], [-23, -17], [-14, -10], [-4, -4]];
 const OUTLET = [[8, 15], [14, 23], [22, 29], [31, 39], [38, 60], [41, 74]];
 
@@ -158,9 +167,9 @@ function nearest(x, z, points) {
   return { distance: Math.sqrt(distanceSq), y };
 }
 
-function nearestTrail(x, z) {
+function nearestTrail(x, z, trails = TRAILS) {
   let closest = { distance: Infinity, y: 0 };
-  for (const trail of TRAILS) {
+  for (const trail of trails) {
     const point = nearest(x, z, trail);
     if (point.distance < closest.distance) closest = point;
   }
@@ -215,8 +224,8 @@ export function createLand() {
       const damBank = Math.hypot((x - 20) / 6, (z - 1) / 5.2);
       h = mix(h, 0.94 + b * 0.2, 1 - smooth(0.50, 1, damBank));
 
-      const trail = nearestTrail(x, z);
-      h = mix(h, trail.y + b * 0.09, 1 - smooth(1.32, 3.35, trail.distance + b * 0.29));
+      const bed = nearestTrail(x, z, BEDS);
+      h = mix(h, bed.y + b * 0.09, 1 - smooth(1.32, 3.35, bed.distance + b * 0.29));
       if (x >= 3 && x <= 21.5 && z >= 0 && z <= 20.5) {
         const fordBank = nearest(x, z, DAY_FORD_BANK);
         const bankSpread = 1.10 + b * .44 + a * .24;
@@ -225,7 +234,7 @@ export function createLand() {
       }
       const index = iz * SIZE + ix;
       heights[index] = h;
-      paths[index] = 1 - smooth(0.85, 1.9, trail.distance + b * 0.6);
+      paths[index] = 1 - smooth(0.85, 1.9, nearestTrail(x, z).distance + b * 0.6);
       grain[index] = a * 0.56 + b * 0.44;
     }
   }
@@ -242,7 +251,7 @@ export function createLand() {
 
   gradeLedgeApproaches(heights, CELLS, RADIUS, heightAt, createDayWorld(heightAt).ledges);
   const deck = createDeck(PIER, BRIDGE, BRIDGE_WIDTH, RETURN_PASSAGE, heightAt, FISHING_PIER, {
-    points: NEIGHBOR_ISLET.pier, width: NEIGHBOR_ISLET.pierWidth, endY: NEIGHBOR_ISLET.floor - .02 });
+    points: NEIGHBOR_ISLET.pier, width: NEIGHBOR_ISLET.pierWidth, endY: NEIGHBOR_ISLET.floor - .06 });
   const lakes = createLakeSites(deck, SWIM_FLOOR);
   const beaver = createBeaverSite(heightAt);
   const woodAt = (x, z) => Math.max(deck.heightAt(x, z), beaver.rampAt(x, z));

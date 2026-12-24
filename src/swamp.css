@@ -397,15 +397,14 @@ html.js body.page-swamp, body.page-swamp { padding-bottom: 0; }
 .sw-exit-door span { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); padding: 3px 9px; border: 1px solid var(--metal-edge); border-radius: 11px; background: rgba(24, 26, 20, 0.8);
   color: #ffe5ae; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .sw-exit-door:hover span { border-color: var(--brass); }
+/* on a phone Klyop reaches under the middle of the chip: it starts at the door's left edge */
+@media (max-width: 600px) { .sw-exit-door span { left: 3px; transform: none; } }
 .sw-exit-door:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.sw-exit-action .sw-action-name { white-space: normal; }
 .sw-world[data-threshold] .sw-exit-door, .sw-world[data-threshold] .sw-trophies { visibility: hidden; }
 
 /* ---------- what the trips brought: a low stand with the amber, on the boards beside Klyop ---------- */
-.sw-trophies { position: absolute; right: 57%; bottom: calc(var(--k-b) + 9px); z-index: 5; display: flex; align-items: flex-end; gap: 2px; margin: 0; padding: 0 5px 1px; border-bottom: 4px solid #8a6238;
-  pointer-events: none; color: #ffe5ae; font-size: 12px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 2px #000; }
-.sw-trophies::before, .sw-trophies::after { content: ''; position: absolute; top: 100%; left: 5px; width: 4px; height: 9px; margin-top: 4px; background: #5b3f25; }
-.sw-trophies::after { left: auto; right: 5px; }
+.sw-trophies { position: absolute; left: 57%; bottom: calc(var(--k-b) + 7px); z-index: 5; display: flex; align-items: flex-end; gap: 2px; margin: 0; padding: 0 3px 1px; border-bottom: 4px solid #8a6238;
+  pointer-events: none; color: #ffe5ae; font-size: 12px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 2px #000; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .55)); }
 .sw-trophies img { width: clamp(22px, 7cqh, 40px); height: clamp(22px, 7cqh, 40px); object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
 
 /* ---------- tea bags in stock, next to the flies ---------- */
@@ -539,10 +538,10 @@ html.js body.page-swamp, body.page-swamp { padding-bottom: 0; }
 }
 
 /* ---------- the pot: drawn at the edge of the tussock, with its panel under the actions ---------- */
-.sw-pot { position: absolute; left: 34.5%; top: 84%; z-index: 17; width: 7%; min-width: 46px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; transform: translate(-50%, -50%); }
+.sw-pot { position: absolute; left: 35.5%; bottom: calc(var(--k-b) + 7px); z-index: 17; width: 7%; min-width: 46px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; transform: translateX(-50%); }
 .sw-pot svg, .sw-pots-pic svg { display: block; width: 100%; height: 100%; }
-/* on a phone the croak label under Klyop is wide: the pot stands on the deck above it, between the laptop tussock and Klyop */
-@media (max-width: 600px) { .sw-pot { left: calc(50% - 66px); top: calc(72% - 3px); } }
+/* on a phone Klyop is larger: the pot keeps its distance from him, between the laptop tussock and his feet, above the croak label */
+@media (max-width: 600px) { .sw-pot { left: calc(50% - 60px); } }
 .sw-pot:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .sw-world:not([data-room='shore']) .sw-pot, .sw-world[data-threshold] .sw-pot { display: none; }
 /* a very narrow phone has no room for the title and both links; the map is also reached from the 3D swamp */
@@ -562,5 +561,5 @@ html.js body.page-swamp, body.page-swamp { padding-bottom: 0; }
 @media (min-width: 901px) { .sw-pots { grid-template-columns: 56px minmax(0, 1fr) auto auto; } .sw-pots-actions { grid-column: auto; grid-row: 1; grid-column-start: 3; grid-template-columns: repeat(2, 108px); } .sw-pots-close { grid-row: 1; grid-column: 4; align-self: center; } }
 /* two lines kept, so the page below does not jump when the pot changes */
 @media (max-width: 600px) { .sw-pots-line { min-height: 2.7em; } }
-/* seven actions do not fit one phone row: four in the first, the rest share the second */
+/* six actions do not fit one phone row: four in the first, the rest share the second */
 @media (max-width: 600px) { .sw-activities { flex-wrap: wrap; } .sw-activities button { flex: 1 1 calc(25% - 3px); min-height: 48px; } }

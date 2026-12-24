@@ -1,5 +1,6 @@
 import * as T from "./vendor/three.mjs";
 import { addCabin } from "./cabin.mjs";
+import { solidClone } from "./controls.mjs";
 import { antennaGeometry, furnishHut } from "./clicker-world.mjs";
 import { reflectInWater } from "./water-reflection.mjs";
 import { NEIGHBOUR_AT, setNeighbourSolids } from "./neighbour-islet.mjs";
@@ -107,7 +108,7 @@ export async function addNeighbourHome({ scene, stage = 0, items = [], data }) {
     const source = landing(id);
     if (!owned[id] || !source) continue;
     const holder = new T.Group();
-    holder.add(source.clone());
+    holder.add(solidClone(source));
     holder.position.set(x, 0, z);
     holder.scale.setScalar(scale);
     cabin.root.add(holder);

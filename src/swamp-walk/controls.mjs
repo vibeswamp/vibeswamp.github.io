@@ -1,4 +1,5 @@
 import { clamp } from "./land.mjs";
+import * as T from "./vendor/three.mjs";
 
 const KEYS = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
@@ -36,6 +37,152 @@ const FOCUS_RATE = 4.2;
 
 // Camera numbers for main.mjs, kept here so they can be tested without a browser.
 export const damp = (value, goal, rate, dt) => value + (goal - value) * -Math.expm1(-rate * dt);
+
+// Klyop's body as the camera has to see it: shins, chest and hair, down the middle and `side` metres out each way.
+export function bodyPoints(eye, pose, side) {
+  const away = Math.hypot(pose.x - eye.x, pose.z - eye.z) || 1;
+  const rx = (pose.z - eye.z) / away * side, rz = (eye.x - pose.x) / away * side;
+  return [0.3, 0.75, 1.15].flatMap(height => [-1, 0, 1]
+    .map(k => new T.Vector3(pose.x + rx * k, pose.y + height, pose.z + rz * k)));
+}
+
+// True when one of the boxes stands anywhere across him: the middle of his body or either flank, up to his hair.
+export function boxesScreen(eye, pose, boxes) {
+  const line = new T.Ray(), hit = new T.Vector3();
+  return [...bodyPoints(eye, pose, 0.6), new T.Vector3(pose.x, pose.y + 1.82, pose.z)].some(point => {
+    const distance = line.direction.copy(point).sub(eye).length();
+    line.origin.copy(eye);
+    line.direction.normalize();
+    return boxes.some(box => line.intersectBox(box, hit) !== null && hit.distanceTo(eye) < distance);
+  });
+}
+
+const ray = new T.Raycaster(), hits = [];
+// How many of those sight lines the meshes cross, hidden or not.
+export function sightHits(eye, pose, meshes, side = 0.35) {
+  let count = 0;
+  for (const point of bodyPoints(eye, pose, side)) {
+    ray.set(eye, point.sub(eye));
+    ray.far = ray.ray.direction.length();
+    ray.ray.direction.normalize();
+    if (meshes.some(mesh => {
+      hits.length = 0;
+      mesh.raycast(ray, hits);
+      return hits.length > 0;
+    })) count++;
+  }
+  return count;
+}
+
+// What a mesh wore before it turned see-through (module-wide, for solidClone).
+const worn = new WeakMap();
+
+// A copy of `source` as it looks with nothing in the way: without the see-through shell it may be wearing just now.
+export function solidClone(source) {
+  const copy = source.clone();
+  for (const child of copy.children.filter(child => child.name === "see-through veil")) copy.remove(child);
+  const own = worn.get(source);
+  if (own) Object.assign(copy, { material: own.material, renderOrder: own.order });
+  return copy;
+}
+
+// Turns `meshes` into a thin shell Klyop shows through while `test` (by default the same meshes) stands between the
+// eye and him. Starting takes two sight lines and ending takes none of a wider set, so an edge does not flicker.
+export function createSeeThrough(meshes, { test = meshes, opacity = 0.2 } = {}) {
+  const ghosts = new Map(), veils = [];
+  let hold = 0, value = 1, veil = null;
+
+  function ghost(material) {
+    let copy = ghosts.get(material);
+    if (!copy) {
+      copy = material.clone();
+      copy.onBeforeCompile = material.onBeforeCompile;
+      copy.customProgramCacheKey = material.customProgramCacheKey;
+      copy.transparent = true;
+      copy.depthWrite = false;
+      ghosts.set(material, copy);
+    }
+    copy.opacity = material.opacity * value;
+    return copy;
+  }
+  const dress = material => Array.isArray(material) ? material.map(ghost) : ghost(material);
+
+  // Depth first, colour second: only the nearest face is blended, so boards behind boards do not add up.
+  function addVeils() {
+    veil = new T.MeshBasicMaterial({
+      colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    });
+    for (const mesh of meshes) {
+      const copy = mesh.isInstancedMesh ? new T.InstancedMesh(mesh.geometry, veil, mesh.count)
+        : new T.Mesh(mesh.geometry, veil);
+      if (mesh.isInstancedMesh) copy.instanceMatrix = mesh.instanceMatrix;
+      // a thing that moves by its shapes (the flytrap's jaws) moves its veil with it
+      if (mesh.morphTargetInfluences) {
+        copy.morphTargetInfluences = mesh.morphTargetInfluences;
+        copy.morphTargetDictionary = mesh.morphTargetDictionary;
+      }
+      copy.name = "see-through veil";
+      copy.renderOrder = 1;
+      mesh.add(copy);
+      veils.push(copy);
+    }
+  }
+
+  function apply() {
+    const faded = value < 0.98;
+    if (faded && !veil) addVeils();
+    for (const copy of veils) copy.visible = faded;
+    for (const mesh of meshes) {
+      if (faded) {
+        if (!worn.has(mesh)) worn.set(mesh, { material: mesh.material, order: mesh.renderOrder });
+        mesh.material = dress(worn.get(mesh).material);
+        mesh.renderOrder = 2;
+      } else if (worn.has(mesh)) {
+        ({ material: mesh.material, order: mesh.renderOrder } = worn.get(mesh));
+        worn.delete(mesh);
+      }
+    }
+  }
+
+  return {
+    // The shell worn or taken off at once, for the loading card to build its shaders.
+    warm(on) { hold = 0; value = on ? opacity : 1; apply(); },
+    // True while something of `test` is (or a moment ago was) in the way; `forced` fades it regardless.
+    update(eye, pose, dt, snap, forced = false) {
+      // Starting takes two sight lines, staying takes any one of them or of a wider fan, so an edge cannot flicker it.
+      const holding = !snap && hold > 0;
+      const blocked = forced || (test.length > 0 && (holding
+        ? sightHits(eye, pose, test) > 0 || sightHits(eye, pose, test, 0.5) > 0
+        : sightHits(eye, pose, test) >= 2));
+      hold = blocked ? 0.35 : snap ? 0 : Math.max(0, hold - dt);
+      const goal = hold > 0 ? opacity : 1;
+      value = snap ? goal : damp(value, goal, 14, dt);
+      apply();
+      return hold > 0;
+    },
+  };
+}
+
+// True when a rise of the ground hides Klyop's chest from the eye by less than `margin` to spare, or more.
+export function groundHides(heightAt, eye, pose, margin = 0) {
+  const dx = pose.x - eye.x, dy = pose.y + 0.6 - eye.y, dz = pose.z - eye.z;
+  const length = Math.hypot(dx, dy, dz);
+  // the last third of a metre is the ground he stands on
+  for (let t = 0.25; t < length - 0.35; t += 0.2) {
+    const k = t / length;
+    if (heightAt(eye.x + dx * k, eye.z + dz * k) > eye.y + dy * k - margin) return true;
+  }
+  return false;
+}
+
+// How much further down the camera has to look to see his chest over a rise; 0 when it already does, or cannot.
+// `eyeAt` gives the eye for that much more pitch. A lift already made (`now`) is only taken back with room to spare.
+export function ridgeLift(heightAt, pose, eyeAt, now = 0) {
+  for (let extra = 0; extra <= 0.61; extra += 0.12) {
+    if (!groundHides(heightAt, eyeAt(extra), pose, extra < now - 0.06 ? 0.15 : 0)) return extra;
+  }
+  return 0;
+}
 
 // The boom for this frame. `clear` is the room up to the first thing on the line, `wall` up to the first thing that must
 // never come between (ground, walls, thick trunks). Out gently and in fast: thin posts ease the camera, walls clamp it.

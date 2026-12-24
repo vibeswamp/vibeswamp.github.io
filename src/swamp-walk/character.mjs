@@ -26,6 +26,11 @@ const STRAFES = ["strafeF", "strafeFL", "strafeL", "strafeBL", "strafeB", "straf
 const STRAFE_STRIDE = 2.3;
 // Backward speed of the toe during support, at MODEL_SCALE and normal clip playback.
 const SUPPORT_SPEED = { walk: 0.61, run: 3.35, sprint: 4.32 };
+// A blow: only a Klyop all but standing (under `standing` m/s) takes the full-body hit pose. On the move his legs go
+// on, and the trunk, head and arms are thrown back over them for `time` seconds, hardest `rise` seconds in.
+export const REEL = Object.freeze({ standing: 0.5, rise: 0.06, time: 0.45 });
+export const reelWeight = age => !(age >= 0 && age < REEL.time) ? 0
+  : age < REEL.rise ? age / REEL.rise : (1 - (age - REEL.rise) / (REEL.time - REEL.rise)) ** 2;
 
 async function fetchProfile(url) {
   const response = await fetch(url);
@@ -103,8 +108,8 @@ export async function addCharacter(scene, pilotUrl, actionUrl, {
   // Standing about, every few seconds he looks round or glances at the wrench and hefts it: the one idle loop moved
   // his head under 3 cm and he looked frozen. Turns are about the figure's own axes and undone before the next pose.
   const FIDGET_AFTER = [6.5, 9, 7.5, 8.5], FIDGET_TIME = 2.6;
-  const AXIS_X = new T.Vector3(1, 0, 0), AXIS_Y = new T.Vector3(0, 1, 0);
-  let still = 0, fidgets = 0, fidget = null;
+  const AXIS_X = new T.Vector3(1, 0, 0), AXIS_Y = new T.Vector3(0, 1, 0), AXIS_Z = new T.Vector3(0, 0, 1);
+  let still = 0, fidgets = 0, fidget = null, reelAge = Infinity, wasHurt = false;
   const nudged = [];
   const spare = { axis: new T.Vector3(), turn: new T.Quaternion(), parent: new T.Quaternion() };
   const nudge = (bone, axis, angle) => {
@@ -411,7 +416,7 @@ export async function addCharacter(scene, pilotUrl, actionUrl, {
         else if (actions.jumpStart && player.airAge !== null && player.airAge < 0.19) state = "jumpStart";
       } else if (player.grounded && !player.swimming && !player.traversal) {
         if (actions.roll && player.dodge) state = "roll";
-        else if (actions.hurt && player.hurt !== null) state = "hurt";
+        else if (actions.hurt && player.hurt !== null && player.speed < REEL.standing) state = "hurt";
         else if (actions.strike && player.swing !== null) state = attack.stages[player.swingIndex ?? 0]?.state ?? "strike";
         else if (actions.land && player.landing?.age < 0.22 && player.landing.impact > 4.2
             && (player.speed < 1.2 || player.landing.impact > 7.5)) state = "land";
@@ -521,6 +526,19 @@ export async function addCharacter(scene, pilotUrl, actionUrl, {
         fidget = null;
       } else {
         playFidget(state === "idle" && !emoteState && !player.busy && player.swing == null && player.speed < 0.05, dt);
+      }
+      const hurting = player.hurt != null;
+      reelAge = snap ? Infinity : hurting && !wasHurt ? 0 : reelAge + dt;
+      wasHurt = hurting;
+      // The full-body hit pose recoils by itself; this is laid over everything else.
+      const reel = reelWeight(reelAge) * (1 - (actions.hurt?.isScheduled() ? actions.hurt.getEffectiveWeight() : 0));
+      if (reel > 0) {
+        nudge(spine02, AXIS_X, -0.2 * reel);
+        nudge(spine03, AXIS_X, -0.22 * reel);
+        nudge(spine03, AXIS_Y, 0.22 * reel);
+        nudge(headBone, AXIS_X, -0.24 * reel);
+        nudge(upperarmL, AXIS_Z, 0.45 * reel);
+        nudge(upperarmR, AXIS_Z, -0.45 * reel);
       }
       if (mantle) mantlePlacement?.update(mantle, actions[state].time, actions[state].getEffectiveWeight());
       if (snap) footPlacement.reset();

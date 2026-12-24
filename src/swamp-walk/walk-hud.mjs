@@ -284,7 +284,8 @@ export function drawWalkMarkers(ctx, loc, landmarks, discovered, target, player,
 
 // Where an arrow goes for a thing the camera does not see. `view` is its point in camera space (x right, y up, -z
 // forward), `tan` the tangents of half the horizontal and vertical field of view, `box` the canvas size and the strips
-// an arrow keeps out of. Returns { x, y, angle } in canvas pixels, or null while the thing is on screen.
+// an arrow keeps out of. Returns { x, y, angle } in canvas pixels, or null while the thing is on screen; one cut by
+// the left or right edge (within `side` of it) counts as off.
 export function edgeArrow(view, tan, { width, height, top = 0, bottom = 0, side = 0, rightSide = side }) {
   const left = side, right = width - rightSide, low = height - bottom;
   const cx = width / 2, cy = (top + low) / 2;
@@ -292,7 +293,7 @@ export function edgeArrow(view, tan, { width, height, top = 0, bottom = 0, side 
   let dx, dy;
   if (ahead > 0.1) {
     const x = (view.x / (ahead * tan.x) + 1) / 2 * width, y = (1 - view.y / (ahead * tan.y)) / 2 * height;
-    if (x >= 0 && x <= width && y >= 0 && y <= height) return null;
+    if (x >= side && x <= width - side && y >= 0 && y <= height) return null;
     dx = x - cx;
     dy = y - cy;
   } else {

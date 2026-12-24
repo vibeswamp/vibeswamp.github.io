@@ -1,10 +1,10 @@
 import * as T from "./vendor/three.mjs";
-import { addCabin, onCabinPlot } from "./cabin.mjs";
+import { addCabin, createCabinSight, onCabinPlot } from "./cabin.mjs";
 import { addClickerWorld } from "./clicker-world.mjs";
-import { addCharacter } from "./character.mjs";
+import { addCharacter, REEL } from "./character.mjs";
 import { createChart } from "./chart.mjs";
 import { overlapsSolid } from "./collisions.mjs";
-import { createControls, damp, followBoom } from "./controls.mjs";
+import { bodyPoints, createControls, damp, followBoom, ridgeLift } from "./controls.mjs";
 import { createDeckExits, planDeckClimb } from "./deck-climb.mjs";
 import { addExpedition } from "./expedition-scene.mjs";
 import { PORCH_POT_SOLID } from "./porch-pot.mjs";
@@ -139,6 +139,7 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
   const roofParts = cabinParts(["awning", "radio_room", "plank"]);
   const cabinLedger = scene.getObjectByName("Cabin/ledger");
   const wallLeftEntry = cutaway.find(entry => entry.name === "wall_l");
+  const cabinSight = createCabinSight(cabin.root);
   const parkour = character.parkour;
   if (parkour?.rail) {
     parkour.rail.y = land.floorAt(parkour.rail.x, parkour.rail.z);
@@ -209,15 +210,26 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
         "supply", "options"].map(key => [key, $(key)])) },
     canReach: (x, z, y) => !obstacles.some(solid => overlapsSolid(solid, x, y, z, 0.25, 0.78)),
   });
+  // What stops Klyop alone: the sortie's board, crate, stump and walls (expedition-solids.mjs). The walls are also
+  // what Jump vaults. Raiders, blows and the camera go by `obstacles`.
+  let sortieSolids, klyopSolids = obstacles;
+  function solidsForKlyop() {
+    if (parkour) parkour.walls = expedition.barricades;
+    if (sortieSolids !== expedition.solids) {
+      sortieSolids = expedition.solids;
+      klyopSolids = obstacles.concat(sortieSolids);
+    }
+    return klyopSolids;
+  }
   // Neighbours in a room (stage 2 of docs/design/multiplayer.md): «Позвать соседа» on the map panel or a #room= link.
   const room = createWalkRoom({ world, scene, camera, character, floorAt: land.floorAt, storage, text, shelter,
     button: $("room"), lookButton: $("look"), placeHome: house => addNeighbourHome({ scene, ...house, data: text.economyData }) });
   const target = new T.Vector3(), offset = new T.Vector3(), goal = new T.Vector3();
   const sight = new T.Ray(), sightHit = new T.Vector3();
-  const lockLook = new T.Vector3(), body = new T.Vector3(), lineOfSight = new T.Ray();
+  const lockLook = new T.Vector3(), body = new T.Vector3(), lineOfSight = new T.Ray(), probe = new T.Vector3();
   // Camera state that eases; `snap` (spawn, teleport) sets it outright.
   let reachNow = 0, centerNow = 0, liftNow = 0, lockWeight = 0, fightWeight = 0, fightShift = 0, fightSide = 1;
-  let swimLift = 0, crampLift = 0, roofHold = 0;
+  let swimLift = 0, crampLift = 0, ridge = 0, roofHold = 0;
   const pier = { x: PIER.x, z: PIER.z, heading: Math.PI };
   let player, previous;
   let swimDistance = 0;
@@ -234,10 +246,10 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
     camera.updateProjectionMatrix();
   }
 
-  // True when the box stands between the eye and Klyop's feet, middle or head.
+  // True when the box stands between the eye and Klyop's feet, middle or head, or either side of them.
   function screens(bounds, pose) {
-    return [0.3, 0.75, 1.15].some(height => {
-      body.set(pose.x, pose.y + height, pose.z).sub(camera.position);
+    return bodyPoints(camera.position, pose, 0.4).some(point => {
+      body.copy(point).sub(camera.position);
       const length = body.length();
       lineOfSight.origin.copy(camera.position);
       lineOfSight.direction.copy(body).divideScalar(length || 1);
@@ -246,11 +258,11 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
   }
 
   // A short hold after the last hit keeps the roof from flicking.
-  function clearRoof(pose, dt, snap) {
+  function clearRoof(pose, dt, snap, behind) {
     const hit = Math.hypot(pose.x - cabin.spawn.x, pose.z - cabin.spawn.z) < 9
       && roofParts.some(({ bounds }) => bounds.distanceToPoint(camera.position) < 0.4 || screens(bounds, pose));
     roofHold = hit ? 0.25 : snap ? 0 : Math.max(0, roofHold - dt);
-    for (const { group } of roofParts) group.visible = roofHold === 0;
+    for (const { group } of roofParts) group.visible = behind || roofHold === 0;
   }
 
   function placeCamera(pose, dt, snap) {
@@ -352,6 +364,16 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
     }
     crampLift = snap ? crampGoal : damp(crampLift, crampGoal, 6, dt);
     if (crampLift > 0.01) available = traceReach(yaw, pitch += crampLift);
+    // The boom starts above his head and can run clear of a rise that still hides the rest of him: look down over it.
+    const eyeAt = extra => {
+      const tilt = Math.min(1.3, pitch + extra), clear = extra ? traceReach(yaw, tilt).clear : available.clear;
+      const flat = Math.cos(tilt) * clear - 0.43;
+      return probe.set(pose.x + Math.sin(yaw) * flat, Math.max(WATER, pose.y) + centerY + Math.sin(tilt) * clear,
+        pose.z + Math.cos(yaw) * flat);
+    };
+    const ridgeGoal = preview || inside || pose.swimming ? 0 : ridgeLift(land.heightAt, pose, eyeAt, ridge);
+    ridge = snap ? ridgeGoal : damp(ridge, ridgeGoal, 4, dt);
+    if (ridge > 0.01) available = traceReach(yaw, pitch = Math.min(1.3, pitch + ridge));
     if (preview && available.clear < reach - 0.35) {
       for (const alt of [pose.heading + 0.36, pose.heading - 0.9, pose.heading + 0.9, pose.heading - 1.45, pose.heading + 1.45]) {
         const cand = traceReach(alt, pitch);
@@ -375,12 +397,18 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
     camera.position.copy(target).addScaledVector(offset, boom);
     sight.origin.copy(target);
     sight.direction.copy(offset);
-    for (const { group, bounds } of cutaway) {
-      group.visible = !nearCabin || !(screens(bounds, pose)
+    const behind = cabinSight.behind(camera.position, pose, dt, snap);
+    for (const entry of cutaway) {
+      const { group, bounds } = entry;
+      // Walls lift as far out as the roof does; the boom only ignores them up close.
+      const hit = Math.hypot(pose.x - cabin.spawn.x, pose.z - cabin.spawn.z) < 9 && (screens(bounds, pose)
         || (sight.intersectBox(bounds, sightHit) !== null && sightHit.distanceTo(target) <= boom + 0.12));
+      entry.hold = hit ? 0.25 : snap ? 0 : Math.max(0, (entry.hold ?? 0) - dt);
+      group.visible = behind || entry.hold === 0;
     }
     if (cabinLedger && wallLeftEntry) cabinLedger.visible = wallLeftEntry.group.visible;
-    clearRoof(pose, dt, snap);
+    clearRoof(pose, dt, snap, behind);
+    cabinSight.fade(camera.position, pose, dt, snap, behind);
     // Outdoors the eye looks a little over Klyop's head: the horizon drops toward the upper third, so the sunset
     // and the far shores fit in the frame (the orbit itself stays where the controls put it).
     target.y += boom * liftNow;
@@ -509,7 +537,12 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
   drawWorld();
   // Build every shader now, while the loading card is still up, instead of stalling the first frames
   // (the water reflection meets objects the main camera has not drawn yet).
-  try { await renderer.compileAsync?.(scene, camera); } catch (error) { console.warn("3D shader warm-up:", error); }
+  // The see-through shells are shaders of their own: built here too, or the first one would stall the walk.
+  const shells = on => { cabinSight.warm(on); scenery.warmShells(on); };
+  for (const on of [true, false]) {
+    shells(on);
+    try { await renderer.compileAsync?.(scene, camera); } catch (error) { console.warn("3D shader warm-up:", error); }
+  }
   // Look around once behind the loading card, so models and textures reach the GPU now and not
   // in the first seconds of the walk (a 0.2 s stall on a slow phone otherwise).
   const startYaw = controls.camera.yaw;
@@ -519,6 +552,7 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
     for (const turn of [Math.PI / 2, Math.PI, Math.PI * 1.5, 0]) {
       controls.camera.yaw = (pose === player ? startYaw : start.heading + Math.PI) + turn;
       placeCamera(pose, 0, true);
+      if (pose === viewPose) shells(true); // and once through the water's pass
       scenery.update(0, camera.position, saved.radio);
       water.update(renderer, camera, ++warmStep);
       renderer.render(scene, camera);
@@ -561,9 +595,11 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
       if (expedition.modal || room.modal || room.looking || swampMap.isOpen || expedition.saving) player.dodgeWait = 0;
       intent = expedition.dashIntent(holdDodge(player, intent, STEP), player, STEP);
       if (intent.dodge) player.dodgeWait = 0;
-      const distance = advancePlayer(player, intent, land.floorAt, obstacles, STEP, parkour, exits,
+      const distance = advancePlayer(player, intent, land.floorAt, solidsForKlyop(), STEP, parkour, exits,
         expedition.loaded ? (x, z) => expedition.allowMovement(x, z) : undefined);
-      const suppressedContact = !!(player.traversal || player.shoreClimb || player.mantle || player.swing !== null || player.hurt !== null);
+      // a blow taken on the run leaves the steps running (character.mjs reels him only when he stands)
+      const suppressedContact = !!(player.traversal || player.shoreClimb || player.mantle || player.swing !== null
+        || (player.hurt !== null && player.speed < REEL.standing));
       const foot = character.advanceGait(player.pose, distance, suppressedContact);
       const kind = surfaceContactKind(player, previous, foot);
       if (kind) surfaceFX.emit({ kind, x: player.x, z: player.z, yaw: player.heading, displacement: distance });
@@ -626,11 +662,12 @@ async function assemble(world, text, hud, setResetFacts, assets, terrain, swampM
       deckReady = false;
       nextDeckCheck = elapsed;
     } else if (elapsed >= nextDeckCheck) {
-      deckReady = Boolean(planDeckClimb(player, parkour?.mantle, land.floorAt, obstacles));
+      deckReady = Boolean(planDeckClimb(player, parkour?.mantle, land.floorAt, solidsForKlyop()));
       nextDeckCheck = elapsed + 0.09;
     }
-    expedition.draw(player, elapsed, railDirection(player, neutral, parkour, land.floorAt, obstacles),
-      !deckReady && findBankExit(player, neutral, exits, land.floorAt, obstacles), deckReady);
+    const solids = solidsForKlyop();
+    expedition.draw(player, elapsed, railDirection(player, neutral, parkour, land.floorAt, solids),
+      !deckReady && findBankExit(player, neutral, exits, land.floorAt, solids), deckReady);
     if (!swampMap.isOpen) drawWorld();
     perf?.frame(stamp);
   });

@@ -161,7 +161,7 @@ function startClicker(host, textEl, lockedStorage) {
 <div class="sw-houses" aria-hidden="true"></div>
 <button type="button" class="sw-pot" aria-controls="sw-pots"></button>
 <p class="sw-trophies" hidden><img src="/brand/swamp/goods/amber.webp" alt="" draggable="false" loading="lazy" decoding="async"><span class="num" aria-hidden="true"></span><span class="sw-hidden-title"></span></p>
-<button type="button" class="sw-exit-door" aria-label="${U.exit.dock}" hidden><span>${U.exit.chip}</span></button>
+<button type="button" class="sw-exit-door" aria-label="${U.exit.chip}" hidden><span>${U.exit.chip}</span></button>
 <button type="button" class="sw-klyop"><img class="sw-k" src="/brand/klyop-full.webp" alt="" draggable="false" decoding="async"><span class="sw-croak">${U.croak} <span class="num sw-per">+1</span></span></button>
 </div>
 <div class="sw-sky" aria-hidden="true"><span class="sw-cloud sw-cloud-a"></span><span class="sw-cloud sw-cloud-b"></span></div>
@@ -184,7 +184,6 @@ function startClicker(host, textEl, lockedStorage) {
 <button type="button" data-activity="compile"><span class="sw-action-name"><span aria-hidden="true">⌘</span> ${V.compile}</span><small></small><progress max="10" value="0" aria-label="${V.compile}" hidden></progress></button>
 <button type="button" class="sw-radio-toggle" aria-pressed="false"><span class="sw-action-name"><span aria-hidden="true">♪</span> ${U.radio}</span><small class="sw-radio-detail"></small></button>
 <button type="button" class="sw-pots-action" aria-controls="sw-pots" aria-expanded="false"><span class="sw-action-name"><span aria-hidden="true">✿</span> ${U.pots.name}</span><small></small></button>
-<button type="button" class="sw-exit-action" hidden><span class="sw-action-name">${U.exit.dock}</span></button>
 </div>
 <div class="sw-pots" id="sw-pots" role="group" aria-labelledby="sw-pots-title" hidden>
 <div class="sw-pots-pic" aria-hidden="true"></div>
@@ -249,7 +248,7 @@ function startClicker(host, textEl, lockedStorage) {
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const gateBar = $(".sw-gate-bar"), unit = $(".sw-unit"), miniUnit = $(".sw-mini-unit"), teaStock = $(".sw-tea-stock");
   const card = $(".sw-card"), cardTitle = $("#sw-card-title"), cardBody = $(".sw-card-body");
-  const trophies = $(".sw-trophies"), exitDoor = $(".sw-exit-door"), exitAction = $(".sw-exit-action");
+  const trophies = $(".sw-trophies"), exitDoor = $(".sw-exit-door");
   const exitLink = document.querySelector(".sw-walk-link");
   // The next building step in the card: a small crop of the scene as it will look once the step is built (the same
   // cut-out layers stacked on the painting), dimmed until there are flies enough. Steps without pictures show "?".
@@ -789,8 +788,7 @@ function startClicker(host, textEl, lockedStorage) {
       setText(teaStock.querySelector(".num"), fmt(bags));
       setText(teaStock.querySelector(".sw-hidden-title"), label);
     }
-    // the way out: the button under the scene, and the door of the hut once it stands
-    exitAction.hidden = !exitLink;
+    // the second way out, next to the link at the top: the door of the hut, once it stands
     exitDoor.hidden = !exitLink || S.room !== "shore" || !hasStage(S, D, "door");
     const amberKept = S.expedition3d?.best?.trophies > 0 ? Math.max(1, mats.amber) : 0;
     trophies.hidden = !amberKept || S.room !== "shore";
@@ -1423,8 +1421,7 @@ function startClicker(host, textEl, lockedStorage) {
     exitLink.addEventListener("focus", prefetch, { once: true });
     const goOut = () => leave(new URL(exitLink.href, location.href));
     exitDoor.addEventListener("click", goOut);
-    exitAction.addEventListener("click", goOut);
-    for (const way of [exitDoor, exitAction]) way.addEventListener("pointerdown", prefetch, { once: true });
+    exitDoor.addEventListener("pointerdown", prefetch, { once: true });
   }
   // back from the 3D swamp (or the page restored from history after leaving): Klyop comes in through the door
   addEventListener("pageshow", () => {

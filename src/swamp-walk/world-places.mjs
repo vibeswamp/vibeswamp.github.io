@@ -16,10 +16,11 @@ export const LANDMARK_LANTERNS = { stump: [1.56, .65], radio: [.2, 1.7] };
 
 // The shack's porch and doorstep: the walk starts here, facing the sunset over the lagoon and the sound.
 // Nothing tall may stand in the sun line from these points (land.mjs VISTAS / onSunLine keep it clear).
-export const PORCH = { x: -0.4, z: 23.6, heading: -2.42 };
+// From the middle of the porch a phone held upright also has the sortie board and its marker in frame.
+export const PORCH = { x: 0, z: 25.2, heading: -2.42 };
 
 // Where the courier fly meets Klyop with a parcel from the clicker, to be carried home: the meadow behind the shack,
-// out of the sunset line, a few steps off the shore path (SHORE in land.mjs passes 4 m away).
+// out of the sunset line, a few steps off the shore path (SHORE in land.mjs passes 5 m away).
 export const COURIER = { x: -10.2, z: 29.2, radius: 1.6 };
 
 // Trees around the house that can be worked (resin, bark, boards): willows behind the shack, south and west of it,
@@ -36,8 +37,9 @@ export const HOME_TREES = [
 // neighbour-home.mjs builds the neighbour's shack on it, door to the south toward our home (`turn`, three.js yaw).
 export const NEIGHBOR_ISLET = {
   x: -3.4, z: 8.0, rx: 3.6, rz: 3.1, radius: 3.0, floor: .42, turn: -Math.PI / 2,
-  // the footbridge: from the fishing pier's north edge to the neighbour's doorstep, 1.25 m wide
-  pier: [[-3.4, 18.75], [-3.35, 10.45]], pierWidth: 1.25,
+  // the footbridge: from the fishing pier's north edge to the neighbour's doorstep, 1.25 m wide. Its last board lies
+  // where the islet's bank has risen to the deck (z 9.85), so stepping on or off is level.
+  pier: [[-3.4, 18.75], [-3.35, 9.85]], pierWidth: 1.25,
 };
 
 // Three places a little way off, each with its own face; they are the landmarks of land.mjs LANDMARKS:

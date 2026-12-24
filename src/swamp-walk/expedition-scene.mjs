@@ -4,20 +4,23 @@
 // (src/swamp/expedition-3d-save.mjs); a failed write keeps the day waiting on «Повторить сохранение».
 // The kit (board post, cache, stock crate, barricade, trap, amber) loads when the board is first used.
 // Between sorties Klyop can fish from the fishing pier; a bite comes in 6–15 s, and a fish hooked within the moment
-// is counted in the same save (fishing.mjs, recordCatch).
+// is counted in the same save (fishing.mjs, through the day's writer).
+// An unfinished sortie is kept in the save: after a reload the board offers to take it up from the start of its phase.
 // Economy of 13.11 (docs/design/economy.md): the board says what the hut still lacks and what the house gives the
 // trip (bag, wrench, lantern); walls go to the clicker's save ("defense") and stand between days; after unloading at
 // dusk the board offers «Домой до темноты».
 import * as T from "./vendor/three.mjs";
 import { gearOf } from "../swamp/engine.mjs";
-import { nextHomeNeed, openExpeditionWriter, recordCatch } from "../swamp/expedition-3d-save.mjs";
+import { nextHomeNeed, openExpeditionWriter, readSortie } from "../swamp/expedition-3d-save.mjs";
 import { loadSave } from "../swamp/save.mjs";
 import { THRESHOLD } from "../swamp/threshold.mjs";
 import {
   active, advanceExpedition, BAG_SIZE, BUILDS, canGoHome, canSpend, COST, defenseList, dropMaterials, fail,
-  fordAllowsMovement, gather, goHome, holdAmber, load, MOST_WALLS, PADS, spend, startDay, timeLeft, unload, walls,
+  fordAllowsMovement, gather, goHome, holdAmber, load, MOST_WALLS, PADS, restoreSortie, sortieSnapshot, spend,
+  startDay, timeLeft, unload, validSortie, walls,
 } from "./expedition.mjs";
 import { createExpeditionCombat, distance } from "./expedition-combat.mjs";
+import { barricadeYaw, kitSolids, kitSpots, standingBarricades } from "./expedition-solids.mjs";
 import { createPorchPot, PORCH_POT } from "./porch-pot.mjs";
 import { BUILD_CALM, DEFEAT, defeatStage, DODGE, incomingSide, SHOVE, shoveYaw, sortiePaused } from "./combat-tuning.mjs";
 import { setSoundEnabled, soundEnabled } from "./feedback.mjs";
@@ -144,6 +147,14 @@ export function addExpedition({
   let lastDash = -1, inFight = false, perfectDodge = null;
   let slotsFor = 0;
   const jumpLabel = ui.jump.textContent;
+  // A day left unfinished (the page was closed or reloaded, or its foes did not load), as the save keeps it.
+  const peek = () => {
+    const saved = readSortie(storage, text.economyData);
+    return saved && validSortie(saved) ? saved : null;
+  };
+  let unfinished = peek();
+  // The day as it stands goes into the save. A write that fails here is not a failed day: the next one carries it.
+  const keep = () => { if (active(run)) writer.checkpoint(run.id, sortieSnapshot(run)); };
   const focusButton = ui.focus ?? document.getElementById("swalk-focus");
   const dodgeLabel = ui.dodge.textContent;
   // A press with no roll left lights the button's edge once, so the tap is seen to have landed.
@@ -187,6 +198,8 @@ export function addExpedition({
   const combat = createExpeditionCombat({
     scene, floorAt, day, character, canReach, clearAttack, feedback,
     onKill({ runId }) {
+      // A dusk taken up again has the day's flies back: they were counted (or let be) in the day, not twice.
+      if (run?.id === runId && run.replayFoes && run.phase === "dusk") run.kills--;
       if (run?.id !== runId || run.phase !== "day" || run.build || shownBuild) return;
       shownBuild = true;
       // offered once nothing is left to fight nearby, see step()
@@ -208,7 +221,7 @@ export function addExpedition({
   const coarse = matchMedia("(pointer: coarse)");
   // Fishing from the pier: the line's state (fishing.mjs) and its rod, float and splash (fishing-art.mjs).
   const angler = fishingSite && createFishing({ copy, shelter, site: fishingSite, feedback, wake,
-    record: line => recordCatch(storage, navigator.locks, text.economyData, line),
+    record: line => writer.record(line),
     available: () => Boolean(storage && navigator.locks && typeof crypto.randomUUID === "function") });
   const fishingArt = angler && createFishingArt(T, { group, character, site: fishingSite, water: WATER,
     panel: ui.panel, label: copy.fishCount, still });
@@ -277,7 +290,7 @@ export function addExpedition({
       if (at) items.push({ kind, label, ...at });
     };
     const night = phase === "night";
-    const wanted = phase === "free" ? !sortied
+    const wanted = phase === "free" ? !sortied || Boolean(unfinished)
       : night ? Boolean(load(run.bag)) && !run.discarded
         : phase === "day" || phase === "dusk" || (phase === "dawn" && Boolean(load(run.bag) || run.bag.amber));
     if (wanted) {
@@ -344,8 +357,8 @@ export function addExpedition({
 
   // The kit: models for the board, caches, stock crate, stump, amber and the two defenses.
   let kit = null, kitLoad = null, storeModel, amberModel, cacheModels = [], paintSupplies = () => {}, shelfAmber;
-  const boardModelPoint = { x: storePoint.x + 0.22, z: storePoint.z + 0.75 };
-  const cratePoint = { x: -.34, z: 26.25 };
+  const spots = kitSpots(day.stops), cratePoint = spots.crate;
+  const propSolids = kitSolids(spots, floorAt);
   function installMesh(name, point, rotation = 0) {
     const model = kit?.getObjectByName(name)?.clone(true);
     if (!model) return null;
@@ -357,17 +370,16 @@ export function addExpedition({
   function ensureKit() {
     kitLoad ??= new T.GLTFLoader().loadAsync(KIT).then(({ scene: pack }) => {
       kit = pack;
-      storeModel = installMesh("SignalPost", boardModelPoint, 0.34);
-      const stockCrate = installMesh("StockCrate", cratePoint,
-        Math.atan2(storePoint.x - cratePoint.x, storePoint.z - cratePoint.z));
-      installMesh("ForgeStump", { x: benchPoint.x - 0.01, z: benchPoint.z - 0.45 }, 0.34);
+      storeModel = installMesh("SignalPost", spots.post, spots.post.yaw);
+      const stockCrate = installMesh("StockCrate", cratePoint, cratePoint.yaw);
+      installMesh("ForgeStump", spots.stump, spots.stump.yaw);
       amberModel = installMesh("Amber", { ...amberPoint, y: floorAt(amberPoint.x, amberPoint.z) + 0.26 });
       // Delivered amber rests on the stock crate's rim, a little smaller than the one at the radio hut.
       shelfAmber = installMesh("Amber", { x: cratePoint.x, z: cratePoint.z, y: floorAt(cratePoint.x, cratePoint.z) + 0.25 });
       shelfAmber?.scale.setScalar(0.7);
       cacheModels = cacheMarks.map(({ position }) => installMesh("Cache", position, 0.32));
       const padModels = PADS.map(point => ({
-        wall: installMesh("Barricade", point, point.approach === "shore" ? Math.PI / 2 : 0.46),
+        wall: installMesh("Barricade", point, barricadeYaw(point)),
         trap: installMesh("DefenseTrap", point, 0.46),
       }));
       paintSupplies = createSupplyVisuals(stockCrate, padModels);
@@ -377,6 +389,17 @@ export function addExpedition({
       console.warn("First Landing kit:", error);
     });
     return kitLoad;
+  }
+  // What of the sortie stops Klyop: nothing until the models are there to be seen. The same arrays until a wall goes
+  // up or falls (main.mjs joins them to the world's solids).
+  let raisedKey = "", raised = [], standing = [];
+  function refreshSolids() {
+    const up = run && run.phase !== "lost" ? run.pads.map(pad => Number(pad.kind === "wall" && pad.hp > 0)).join("") : "";
+    const key = kit ? `kit ${up}` : "";
+    if (key === raisedKey) return;
+    raisedKey = key;
+    raised = kit ? standingBarricades(run, floorAt) : [];
+    standing = kit ? [...propSolids, ...raised] : [];
   }
   // The bag's slots follow its size (8, 10 or 12 with the clicker's baskets); drawn again when the size changes.
   let paintBag = () => {};
@@ -423,13 +446,14 @@ export function addExpedition({
 
   function showBuild() {
     dialog(copy.build, "", BUILDS.map(kind =>
-      option(copy.builds[kind][0], () => { if (active(run)) run.build = kind; }, false, copy.builds[kind][1])));
+      option(copy.builds[kind][0], () => { if (active(run)) { run.build = kind; keep(); } }, false, copy.builds[kind][1])));
   }
 
-  async function begin() {
-    if (loading || pendingWrite || active(run)) return;
-    if (refreshNeeded()) { refreshShelter(); return; }
-    if (!character.attack) { notice = copy.assetLost; return; }
+  // What both ways into a day need before the save is touched; 0 when it cannot go on.
+  async function prepare() {
+    if (loading || pendingWrite || active(run)) return 0;
+    if (refreshNeeded()) { refreshShelter(); return 0; }
+    if (!character.attack) { notice = copy.assetLost; return 0; }
     loading = true;
     notice = copy.preparing;
     const token = ++serial;
@@ -437,34 +461,58 @@ export function addExpedition({
     try {
       await combat.prepare();
     } catch (error) {
-      if (token !== serial) return;
+      if (token !== serial) return 0;
       console.error("First Landing opponents:", error);
       notice = copy.assetLost;
       loading = false;
-      return;
+      return 0;
     }
-    if (token !== serial) return;
+    return token === serial ? token : 0;
+  }
+
+  function enter(next) {
+    run = next;
+    shelter.stock = run.stock;
+    angler?.reset();
+    pendingWrite = null;
+    notice = "";
+    armedAmber = shownBuild = served = false;
+    downed = buildDue = shove = null;
+    unfinished = null;
+    sortied = true;
+    try { storage?.setItem(SORTIED, "1"); } catch {}
+    dash = Array.from({ length: run.extraDash ? 2 : 1 }, () => 0);
+    combat.resetHealth();
+    combat.day(run, layout.fly);
+    keep();
+    feedback("beacon");
+  }
+
+  // A day left unfinished (by this page before a reload, or by another tab since) is asked about, never written over.
+  function offerUnfinished() {
+    unfinished = peek();
+    if (!unfinished) return false;
+    dialog(copy.start, worldCopy.unfinished.replace("{phase}", copy.phases[unfinished.phase].toLowerCase()), [
+      option(worldCopy.resumeSortie, resume, loading),
+      option(worldCopy.dropSortie, dropSortie, loading),
+    ]);
+    return true;
+  }
+
+  async function begin() {
+    if (!pendingWrite && !active(run) && offerUnfinished()) return;
+    const token = await prepare();
+    if (!token) return;
     try {
       const context = await writer.reserve();
       if (token !== serial) { writer.finish(); return; }
       if (!context) { notice = copy.busy; return; }
       // the dam cache opens once the hut's workshop step is built
       const workshop = (text.economyData?.stages ?? []).findIndex(stage => stage.id === "workshop");
-      run = startDay({ ...context, workshop: workshop >= 0 && context.stage > workshop }, day.stops);
-      run.needs = context.needs;
-      shelter.stock = run.stock;
-      angler?.reset();
+      const next = startDay({ ...context, workshop: workshop >= 0 && context.stage > workshop }, day.stops);
+      next.needs = context.needs;
       nextOperation = 0;
-      pendingWrite = null;
-      notice = "";
-      armedAmber = shownBuild = served = false;
-      downed = buildDue = shove = null;
-      sortied = true;
-      try { storage?.setItem(SORTIED, "1"); } catch {}
-      dash = Array.from({ length: context.extraDash ? 2 : 1 }, () => 0);
-      combat.resetHealth();
-      combat.day(run, layout.fly);
-      feedback("beacon");
+      enter(next);
     } catch {
       if (token !== serial) return;
       pendingWrite = begin;
@@ -472,6 +520,61 @@ export function addExpedition({
     } finally {
       if (token === serial) loading = false;
     }
+  }
+
+  // Takes the unfinished day up again from the start of its phase. Nothing is reserved, paid or spent here: the same
+  // receipt goes on, and the operation ids carry on from the ones it has used.
+  async function resume() {
+    if (!unfinished) return;
+    const { id } = unfinished;
+    const token = await prepare();
+    if (!token) return;
+    try {
+      const saved = await writer.resume(id);
+      if (token !== serial) { writer.finish(); return; }
+      if (!saved) { notice = copy.busy; return; }
+      const next = saved.stale ? null : restoreSortie(saved.sortie, saved.stock, day.stops);
+      // gone in the meantime (finished or given up in another tab): the board starts over
+      if (!next) { writer.finish(); unfinished = null; notice = ""; return; }
+      next.replayFoes = next.phase === "dusk";
+      nextOperation = saved.operations;
+      enter(next);
+    } catch {
+      if (token !== serial) return;
+      pendingWrite = resume;
+      notice = copy.saveError;
+    } finally {
+      if (token === serial) loading = false;
+    }
+  }
+
+  // Giving the unfinished day up: what was carried is lost, as when the page was closed; nothing is paid or broken.
+  async function dropSortie() {
+    if (loading || pendingWrite || active(run)) return;
+    try {
+      if (await writer.forget()) { unfinished = null; notice = ""; }
+      else notice = copy.busy;
+    } catch {
+      notice = copy.saveError;
+    }
+  }
+
+  // The foes of a wave did not load: not a defeat. Nothing is finished or paid and no wall breaks; the day waits on
+  // the board and goes on from the start of its phase.
+  function suspend() {
+    keep();
+    combat.clear();
+    writer.finish();
+    run = undefined;
+    angler?.reset();
+    armedAmber = false;
+    downed = buildDue = shove = null;
+    dash = [];
+    notice = "";
+    if (ui.dialog.open) ui.dialog.close();
+    unfinished = peek();
+    dialog(worldCopy.loadFailedTitle, worldCopy.loadFailed,
+      unfinished ? [option(worldCopy.resumeSortie, resume)] : []);
   }
 
   function write(operation, done) {
@@ -499,7 +602,10 @@ export function addExpedition({
     const won = run.phase === "dawn", home = run.phase === "home";
     const runId = run.id, kills = run.kills, pads = defenseList(run);
     const defense = won || home ? ++nextOperation : 0;
-    const result = won ? { won, kills } : { won: false, kills, ...(lostAtNight ? {} : { skipped: true }) };
+    // A won night brings the bag home at once, so a page closed before the unloading loses nothing.
+    const { wood, resin, amber } = run.bag;
+    const result = won ? { won, kills, materials: { wood, resin }, amber }
+      : { won: false, kills, ...(lostAtNight ? {} : { skipped: true }) };
     write(() => {
       if (defense) writer.settle(runId, "defense", { operationId: defense, pads });
       return writer.settle(runId, "finish", result);
@@ -539,12 +645,28 @@ export function addExpedition({
     }
   }
 
+  // after a won night the save already has the bag (settle): the page only moves it to its own piles and shelf
+  function bringIn() {
+    const { amber } = run.bag;
+    unload(run);
+    if (amber) shelter.amber = true;
+  }
+
   function deliver() {
     if (!run || !(load(run.bag) || run.bag.amber) || run.phase === "lost") return;
-    if (run.phase === "dawn" && run.flies === undefined) return;
     const { amber, wood, resin } = run.bag;
+    if (run.phase === "dawn") {
+      if (run.flies === undefined) return;
+      bringIn();
+      feedback("win");
+      return;
+    }
     const runId = run.id, operationId = ++nextOperation;
-    write(() => writer.settle(runId, "deposit", { operationId, materials: { wood, resin }, amber }), flies => {
+    // the day with the bag already empty is written with the unloading, so a reload cannot unload it twice
+    const after = { ...run, bag: { ...run.bag }, stock: { ...run.stock }, deliveredMaterials: { ...run.deliveredMaterials } };
+    unload(after);
+    write(() => writer.settle(runId, "deposit", { operationId, materials: { wood, resin }, amber },
+      sortieSnapshot(after)), flies => {
       unload(run);
       if (flies) run.flies = (run.flies ?? 0) + flies;
       if (amber) shelter.amber = true;
@@ -567,6 +689,8 @@ export function addExpedition({
     const exit = () => {
       combat.clear();
       writer.finish();
+      // leaving a won dawn without unloading
+      if (run?.phase === "dawn" && run.flies !== undefined) bringIn();
       run = undefined;
       angler?.reset();
       pendingWrite = null;
@@ -583,9 +707,7 @@ export function addExpedition({
         })]);
         return;
       }
-      if (run?.phase === "dawn" && (load(run.bag) || run.bag.amber)) {
-        dialog(copy.leaveTitle, copy.leaveBody, [option(copy.leave, exit)]);
-      } else exit();
+      exit();
       return;
     }
     dialog(copy.leaveTitle, copy.leaveBody, [option(copy.leave, () => {
@@ -606,12 +728,10 @@ export function addExpedition({
         // with the change made, so a failed write leaves the day as it was.
         const index = run.pads.indexOf(target), pad = index >= 0 ? ++nextOperation : 0;
         write(() => {
-          const spent = writer.settle(runId, "spend", { operationId, materials: cost });
-          if (pad) {
-            const trial = { ...run, stock: { ...run.stock }, pads: run.pads.map(item => ({ ...item })) };
-            spend(trial, kind, trial.pads[index]);
-            writer.settle(runId, "defense", { operationId: pad, pads: defenseList(trial) });
-          }
+          const trial = { ...run, stock: { ...run.stock }, base: { ...run.base }, pads: run.pads.map(item => ({ ...item })) };
+          spend(trial, kind, pad ? trial.pads[index] : trial.base);
+          const spent = writer.settle(runId, "spend", { operationId, materials: cost }, sortieSnapshot(trial));
+          if (pad) writer.settle(runId, "defense", { operationId: pad, pads: defenseList(trial) });
           return spent;
         }, () => {
           spend(run, kind, target);
@@ -633,7 +753,8 @@ export function addExpedition({
     if (mapSpot && run?.phase !== "night" && !inFight) candidates.push(offer(mapSpot.point, 0.72, mapSpot.label, mapSpot.open));
     const store = (label, use) => candidates.push(offer(storePoint, 1.05, label, use));
     const blocked = (a, b) => !clearAttack(a, b, 0.63);
-    const bite = !run && angler?.action(time);
+    // Fishing is for any time no sortie is on, also after one has ended; a waiting write keeps its retry button.
+    const bite = !active(run) && !(run && pendingWrite) && angler?.action(time);
     if (bite) return bite;
     if (pendingWrite) return { label: copy.retry, use: retry };
     if (!run || ["lost", "dawn", "home"].includes(run.phase)) {
@@ -641,9 +762,9 @@ export function addExpedition({
       else if (run?.phase === "dawn" && (load(run.bag) || run.bag.amber)) store(copy.unload, deliver);
       else store(run ? copy.retryRun : copy.start, () => {
         ensureKit();
+        if (offerUnfinished()) return;
         dialog(copy.start, [copy.task, boardNotes()].filter(Boolean).join("\n\n"), [
           option(copy.accept, begin, loading),
-          ...(run?.phase === "dawn" ? [option(copy.repair, () => repairMenu(run.base, copy.base, ["repair"]))] : []),
         ]);
       });
     } else if (load(run.bag) || run.bag.amber) store(copy.unload, deliver);
@@ -654,17 +775,17 @@ export function addExpedition({
 
     if (run?.phase === "day") {
       for (const cache of run.caches) if (load(cache)) {
-        candidates.push(offer(cache, 1.35, copy.take, () => { if (gather(run, cache)) feedback("knock"); }));
+        candidates.push(offer(cache, 1.35, copy.take, () => { if (gather(run, cache)) { keep(); feedback("knock"); } }));
       }
       if (shownBuild && !run.build) store(copy.build, showBuild);
     }
     if (run && ["day", "dusk"].includes(run.phase) && !run.amberTaken) {
       candidates.push(offer(amberPoint, 1.35, holdLabel(), () => { armedAmber = true; }));
     }
-    if (run && run.phase !== "lost" && load(run.bag)) {
+    if (run && !["lost", "dawn"].includes(run.phase) && load(run.bag)) {
       const activeRun = run;
       const confirmFord = () => dialog(copy.dropTitle, copy.dropBody, [
-        option(copy.drop, () => { if (run === activeRun && run.phase !== "lost") dropMaterials(run); }),
+        option(copy.drop, () => { if (run === activeRun && run.phase !== "lost") { dropMaterials(run); keep(); } }),
       ]);
       candidates.push(offer(fordEntry, 1.48, copy.drop, confirmFord));
       if (run.phase === "night") candidates.push(offer(fordPoint, 1.38, copy.drop, confirmFord));
@@ -694,7 +815,7 @@ export function addExpedition({
       combat.resetHealth();
       feedback("tea");
     }));
-    const pier = !run && !loading && angler?.offer(p, time);
+    const pier = !active(run) && !loading && angler?.offer(p, time);
     if (pier) {
       const choice = offer(fishingSite.action, fishingSite.action.radius, pier.label, pier.use);
       choice.extraReach = 0;
@@ -721,7 +842,7 @@ export function addExpedition({
     if (fishingHint) return fishingHint;
     // at dusk and at night the panel is for the wave: the pot has no say there
     if (run?.phase !== "dusk" && run?.phase !== "night" && porchPot?.hint(time)) return porchPot.hint(time);
-    if (!run) return copy.free;
+    if (!run) return unfinished ? worldCopy.unfinishedHint : copy.free;
     if (run.phase === "lost") return copy[run.reason] ?? copy.leaveBody;
     if (run.phase === "home") return copy.homeDone;
     if (run.phase === "dawn") return copy.dawn;
@@ -754,13 +875,22 @@ export function addExpedition({
     const action = actionAt(p, time);
     const phase = run?.phase ?? "free";
     const seconds = Math.ceil(timeLeft(run));
-    const traversal = deckReady ? worldCopy.deckReady
-      : !action && (vault ? worldCopy.vaultReady : bank ? worldCopy.bankReady : "");
-    const label = traversal || action?.label || "";
+    // What Jump does here (the deck, the rail or a barricade, the bank): on a phone the button says it, with a keyboard
+    // the line that names the key.
+    const traversal = deckReady ? { line: worldCopy.deckReady, button: worldCopy.deckClimb }
+      : vault ? { line: worldCopy.vaultReady, button: worldCopy.vaultClimb }
+      : action ? null
+      : bank ? { line: worldCopy.bankReady, button: worldCopy.bankClimb } : null;
+    // Beside a wall its repair is offered too: the line names both, the action first with its own keys.
+    const both = Boolean(vault && action && !deckReady);
+    const label = both ? `${action.label} · ${traversal.line}` : traversal?.line || action?.label || "";
     const sortie = active(run);
     const hutShown = sortie && (phase === "dusk" || phase === "night");
     const bags = bagLabel(), stock = stockLabel(!hutShown);
-    const carried = run && `${copy.recovered}: ${copy.wood} ${run.deliveredMaterials.wood}, ${copy.resin} ${run.deliveredMaterials.resin}`;
+    // after a won night what is still in the bag is home too: the save has it
+    const banked = run?.phase === "dawn" && run.flies !== undefined;
+    const broughtHome = kind => run.deliveredMaterials[kind] + (banked ? run.bag[kind] : 0);
+    const carried = run && `${copy.recovered}: ${copy.wood} ${broughtHome("wood")}, ${copy.resin} ${broughtHome("resin")}`;
     const tally = run?.phase === "dawn" && run.flies !== undefined ? `${carried} · +${run.flies} ${copy.flies}`
       : run?.phase === "home" ? carried : "";
     const hint = objective(time);
@@ -774,7 +904,7 @@ export function addExpedition({
     const held = Boolean(combat.focus);
     const focusAvailable = held || (!p.swimming && combat.canFocus(p));
 
-    const key = JSON.stringify([phase, seconds, hint, label, !!action, !!traversal, deckReady, combat.health, injured,
+    const key = JSON.stringify([phase, seconds, hint, label, !!action, traversal?.button, combat.health, injured,
       bags, stock, tally, shelter.amber, readyDashes, attackAvailable, dodgeAvailable, p.dodgeCooldown > 0,
       focusAvailable, held, sortie, armed]);
     if (key !== lastKey) {
@@ -792,10 +922,10 @@ export function addExpedition({
       ui.result.textContent = [tally, shelter.amber ? copy.trophy : ""].filter(Boolean).join(" · ");
       ui.prompt.hidden = !label;
       ui.prompt.textContent = label;
-      ui.prompt.toggleAttribute("data-vault", Boolean(traversal));
-      ui.prompt.toggleAttribute("data-deck-climb", deckReady);
-      ui.jump.textContent = deckReady ? worldCopy.deckClimb : jumpLabel;
-      ui.jump.toggleAttribute("data-deck-climb", deckReady);
+      ui.prompt.toggleAttribute("data-vault", Boolean(traversal) && !both);
+      ui.jump.textContent = traversal?.button || jumpLabel;
+      // named for the deck climb, the first of these: walk-hud.css lights the button by it
+      ui.jump.toggleAttribute("data-deck-climb", Boolean(traversal));
       ui.interact.hidden = !action;
       ui.interact.textContent = action?.label ?? "";
       ui.interact.toggleAttribute("data-bite", angler?.status === "bite");
@@ -815,7 +945,7 @@ export function addExpedition({
         focusButton.setAttribute("aria-pressed", String(held));
       }
     }
-    if (fishingMark) fishingMark.visible = phase === "free";
+    if (fishingMark) fishingMark.visible = !active(run);
     fishingArt?.draw(time, angler, shelter, !active(run));
     lantern.visible = Boolean(run?.gear?.lantern && ["dusk", "night"].includes(phase));
     if (lantern.visible) {
@@ -832,7 +962,7 @@ export function addExpedition({
     }
     board.material.opacity = 0.68 + 0.19 * Math.sin(time * 2.9);
     fordMark.visible = phase === "night";
-    fordEntryMark.visible = Boolean(run && phase !== "lost" && load(run.bag));
+    fordEntryMark.visible = Boolean(run && phase !== "lost" && phase !== "dawn" && load(run.bag));
     amberMark.visible = Boolean(run && ["day", "dusk"].includes(phase) && !run.amberTaken);
     if (amberModel) amberModel.visible = amberMark.visible;
     if (shelfAmber) shelfAmber.visible = Boolean(shelter.amber);
@@ -859,7 +989,10 @@ export function addExpedition({
     const side = sortie && !downed ? incomingSide(run, RAID_WAVES, timeLeft(run)) : null;
     hud.wave(side ? copy[WAVE_LINES[side]] : "");
     hud.fade(Boolean(downed) && defeatStage(downed.age) !== "down");
-    hud.arrows(edgeSigns(p, phase));
+    const signs = edgeSigns(p, phase);
+    // A goal in the side strip has its arrow: the chevron over it, half cut by the screen's edge, gives way.
+    if (signs.some(sign => sign.kind === "goal")) marker.visible = false;
+    hud.arrows(signs);
     // The signal post's board should stand by the lantern before the first sortie, so the kit follows the scene.
     if (!kitAsked) {
       kitAsked = true;
@@ -882,6 +1015,9 @@ export function addExpedition({
     get run() { return run; },
     get loaded() { return Boolean(run && run.phase !== "lost" && load(run.bag) > 0); },
     get kitReady() { return Boolean(kit); },
+    // Klyop's own solids and, among them, the walls Jump vaults (main.mjs).
+    get solids() { refreshSolids(); return standing; },
+    get barricades() { refreshSolids(); return raised; },
     get health() { return combat.health; },
     get lastContact() { return combat.lastContact; },
     get fishing() { return angler?.status ?? null; },
@@ -941,7 +1077,7 @@ export function addExpedition({
       if (!active(run)) {
         const covered = world.hasAttribute("data-map-open") || world.hasAttribute("data-look-open")
           || Boolean(world.querySelector("dialog[open]"));
-        if (!run && angler) intent = angler.step(p, intent, dt, time, covered);
+        if (angler && !(run && pendingWrite)) intent = angler.step(p, intent, dt, time, covered);
         combat.step(null, p, intent, dt);
         return combat.health > 0 || run?.phase === "lost";
       }
@@ -949,22 +1085,26 @@ export function addExpedition({
       if (armedAmber) {
         const present = p.grounded && !p.swimming && distance(p, amberPoint) < 1.45
           && Math.abs(p.y - floorAt(amberPoint.x, amberPoint.z)) < 0.45;
-        if (holdAmber(run, dt, present)) { armedAmber = false; feedback("win"); }
+        if (holdAmber(run, dt, present)) { armedAmber = false; keep(); feedback("win"); }
         else if (!present) armedAmber = false;
       }
+      const was = run.phase;
       advanceExpedition(run, index => {
         if (index === 0) armedAmber = false;
         combat.wave(run, index);
       });
       if (run.phase === "dawn") { end(); return true; }
+      if (run.phase !== was) keep();
       combat.step(run, p, intent, dt);
       if (run.combatError) {
-        end("assetLost");
+        suspend();
         return false;
       }
       const reason = combat.health <= 0 ? "heroLost" : run.base.hp <= 0 ? "baseLost" : null;
       if (reason) {
         downed = { reason, age: 0, bag: { ...run.bag }, kills: run.kills };
+        // beaten is beaten: a reload while Klyop falls does not bring the night back
+        writer.checkpoint(run.id, null);
         armedAmber = false;
         feedback("lose");
       } else if (buildDue) {

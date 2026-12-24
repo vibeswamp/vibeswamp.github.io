@@ -12,6 +12,7 @@ export { addNeighbourHome } from "./neighbour-home.mjs";
 import { PROFILE } from "./quality.mjs";
 import { addFishingRest } from "./lake-art.mjs";
 import { addPondLife, clearLakeAccess, lilyGroups } from "./pond-life.mjs";
+import { boxesScreen, createSeeThrough } from "./controls.mjs";
 import { addDamRunoff, addTeaSteam, makeShoreStoneGeometry, RADIO_YAW } from "./landing-fx.mjs";
 import { BRIDGE, FLYTRAP, LANDMARKS, PIER, RETURN_PASSAGE, TUSSOCK, WATER, WATER_EXITS, WORLD_LIMIT,
   LOOKOUTS, bridgeDistance, mix, random, sunVista, trailDistance } from "./land.mjs";
@@ -171,7 +172,6 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
   const obstacles = [];
   const hardEdges = [];
   const cameraSolids = [];
-  const sight = new T.Ray(), hit = new T.Vector3();
   let gateOpacity = 1;
   const rng = random(34628), range = (a, b) => mix(a, b, rng());
   const pick = (items) => items[Math.floor(rng() * items.length)];
@@ -248,6 +248,8 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
   }
 
   let hazard, steam;
+  // The radio hut and the other big things turn see-through while they stand between the camera and Klyop.
+  const inWay = [];
   for (const { id, x: markX, z: markZ, radius } of props) {
     const dam = id === "beaver" ? land.beaver : null;
     const x = dam?.x ?? markX, z = dam?.z ?? markZ;
@@ -265,6 +267,8 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
     reflectInWater(near);
     reflectInWater(far);
     scene.add(model);
+    // Looking through the far level's few triangles is enough to tell (the dam has its own core and stays).
+    if (!dam) inWay.push(createSeeThrough([near, far], { test: [far] }));
     if (id === "tussock") {
       // Anchor the mossy bank firmly into the wet shoreline slope so the mug & laptop never appear to hover.
       const bank = new T.Mesh(
@@ -455,15 +459,10 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
     reflection,
     setRadio,
     setEconomy: pondLife.setEconomy,
+    warmShells(on) { for (const thing of inWay) thing.warm(on); },
     updateGate(eye, player, dt, snap) {
-      sight.origin.copy(eye);
-      const blocked = [.24, .75, 1.28, 1.82].some(height => {
-        sight.direction.set(player.x, player.y + height, player.z).sub(eye);
-        const distance = sight.direction.length();
-        sight.direction.normalize();
-        return cameraSolids.some(solid => sight.intersectBox(solid, hit) && hit.distanceTo(eye) < distance);
-      });
-      const opacity = blocked ? .11 : 1;
+      for (const thing of inWay) thing.update(eye, player, dt, snap);
+      const opacity = boxesScreen(eye, player, cameraSolids) ? .11 : 1;
       gateOpacity = snap ? opacity : T.MathUtils.damp(gateOpacity, opacity, 24, dt);
       for (const material of gateMaterials) {
         material.opacity = gateOpacity;

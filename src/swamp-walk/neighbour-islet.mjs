@@ -16,6 +16,8 @@ export function setNeighbourSolids(boxes = []) {
 }
 
 let stakes = null;
+// Half the opening in the cord where the footbridge comes in.
+const GATE = .9;
 
 // Four stakes at the corners of a shack's footprint and a cord between them: one small mesh.
 export function addNeighbourIslet(scene) {
@@ -29,9 +31,12 @@ export function addNeighbourIslet(scene) {
       colors.push(c.r, c.g, c.b);
     }
   };
-  for (const [x, z] of corners) add(new T.CylinderGeometry(.032, .042, .48, 5), x, .22, z, 0x5d4932);
-  for (let i = 0; i < 4; i++) {
-    const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 4];
+  // The side the footbridge arrives at (local +x) is open between two more stakes, so no cord hangs over the boards.
+  const gate = [[hx, -GATE], [hx, GATE]];
+  for (const [x, z] of [...corners, ...gate]) add(new T.CylinderGeometry(.032, .042, .48, 5), x, .22, z, 0x5d4932);
+  const cords = [[corners[0], corners[1]], [corners[1], gate[0]], [gate[1], corners[2]], [corners[2], corners[3]],
+    [corners[3], corners[0]]];
+  for (const [[ax, az], [bx, bz]] of cords) {
     add(new T.BoxGeometry(Math.abs(bx - ax) + .007, .007, Math.abs(bz - az) + .007), (ax + bx) / 2, .33, (az + bz) / 2,
       0x6c593f);
   }

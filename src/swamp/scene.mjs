@@ -7,19 +7,20 @@ import { owned, roomOpen } from "./engine.mjs";
 // Safe band, measured at 412×892, 1366, 1440 and 1920: x 19.5–86.5 (a phone shows 10.7–89.3 and keeps the room
 // buttons in a column at x < 19, a count badge sticks out on the right), bottom ≥ 11 (room buttons bottom left and
 // the vibe meter bottom right on desktop and phone), top ≤ 72 (the counter and the rank at the top), Klyop's body in
-// the middle. So the left bank is tech (the laptop and its antenna), the right one is life (flytrap, beaver).
+// the middle, the flower pot on the floor left of him and the amber board right of him (swamp.css). So the left bank
+// is tech (the laptop and its antenna), the right one is life (flytrap, beaver).
 // Sketch: docs/redesign/clicker-layout.png.
-const SHORE = {
+export const SHORE = {
   // the open tussock: the laptop hummock on the left with its reed antenna in the water behind it; the flytrap's pot
   // on the island's right end, the beaver dam in the water beyond it
-  0: { tussock: [26, 11, 16, 7], antenna: [26, 29, 22, 2], flytrap: [71, 11, 14, 7], beaver: [80, 20, 13, 3] },
+  0: { tussock: [26, 11, 16, 7], antenna: [26, 29, 22, 2], flytrap: [72.5, 11, 14, 7], beaver: [80, 20, 13, 3] },
   // the deck and its posts: the flytrap moves onto the deck's corner by the right post
-  1: { tussock: [26, 11, 16, 7], antenna: [26, 29, 22, 2], flytrap: [70, 14, 13, 8, "ground"], beaver: [80, 22, 12, 3] },
+  1: { tussock: [26, 11, 16, 7], antenna: [26, 29, 22, 2], flytrap: [72.5, 14, 13, 8, "ground"], beaver: [80, 22, 12, 3] },
   // the closed hut: the antenna stands behind it and shows its dish over the roof, the flytrap waits by the door,
   // the dam comes to the front water at the right
-  2: { tussock: [25, 11, 15, 7], antenna: [76, 33, 36, 1, "back"], flytrap: [67, 17, 12, 8, "ground"], beaver: [82, 12, 11, 7] },
+  2: { tussock: [25, 11, 15, 7], antenna: [76, 33, 36, 1, "back"], flytrap: [72, 17, 12, 8, "ground"], beaver: [82, 12, 11, 7] },
   // the furnished hut is part of the painting: nothing in front of its room; the antenna in the reeds at the right
-  3: { tussock: [25, 11, 15, 7], antenna: [81, 30, 32, 3], flytrap: [70, 14, 12, 8, "ground"], beaver: [83, 12, 10, 7] }
+  3: { tussock: [25, 11, 15, 7], antenna: [82.7, 30, 28, 3], flytrap: [72, 14, 12, 8, "ground"], beaver: [83, 12, 10, 7] }
 };
 const ROOMS = {
   // a work corner by the window for the stump computer, a reading corner by the desk lamp for the frogs

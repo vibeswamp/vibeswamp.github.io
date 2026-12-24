@@ -1,5 +1,6 @@
 import { reflectTreeInWater } from "./water-reflection.mjs";
 import { addCabinLedger } from "./cabin-ledger.mjs";
+import { createSeeThrough } from "./controls.mjs";
 
 const X = -4.45, Z = 25.55, FLOOR = 1.04;
 const HX = 2.05, HZ = 1.65;
@@ -9,6 +10,39 @@ export const CABIN = { x: X, z: Z, floor: FLOOR, hx: HX, hz: HZ };
 const WALL = 0.15, EAVE = 2.18, DOOR_HALF = 0.69;
 const PLANKS = "/swamp-walk/models/landing-planks.webp";
 export const onCabinPlot = (x, z) => x >= X - HX && x <= X + HX && z >= Z - HZ && z <= Z + HZ;
+
+// Lifted away whole by main.mjs when in the way; and what lies under his feet when he is indoors.
+const LIFTED = new Set(["window_hole", "window", "wall_l", "wall_r", "door", "awning", "radio_room", "plank",
+  "ledger"]);
+const UNDERFOOT = new Set(["underlay", "pads", "deck", "floor"]);
+
+// The rest of the shack, and what the clicker put in it, cannot simply be hidden: it turns see-through while it stands
+// between the camera and Klyop. Seen from outside, the floor or anything deeper in the house turns all of it into a
+// shell, walls and roof too, so he never stands behind a solid shack and it never falls apart piece by piece.
+export function createCabinSight(root) {
+  const parts = root.children.map(object => {
+    const meshes = [];
+    object.traverse(part => { if (part.isMesh) meshes.push(part); });
+    return { name: object.name.replace("Cabin/", ""), object, meshes };
+  }).filter(part => part.meshes.length);
+  const inWay = createSeeThrough([], {
+    test: parts.filter(part => !LIFTED.has(part.name) && part.name !== "poles").flatMap(part => part.meshes),
+  });
+  const layers = parts.map(({ name, object, meshes }) => ({ object, shown: true, see: createSeeThrough(meshes,
+    { test: LIFTED.has(name) || UNDERFOOT.has(name) ? [] : meshes }) }));
+  return {
+    // True when the whole house is to go see-through: its walls and roof are then shown, not lifted away.
+    behind: (eye, pose, dt, snap) => inWay.update(eye, pose, dt, snap) && !onCabinPlot(pose.x, pose.z),
+    warm(on) { for (const layer of layers) layer.see.warm(on); },
+    fade(eye, pose, dt, snap, behind) {
+      for (const layer of layers) {
+        // A part main.mjs had lifted away comes back already see-through, not solid for a moment.
+        layer.see.update(eye, pose, dt, snap || (behind && !layer.shown), behind);
+        layer.shown = layer.object.visible;
+      }
+    },
+  };
+}
 
 // The planks picture is loaded once and shared by our shack and a neighbour's (neighbour-home.mjs).
 let planks = null;

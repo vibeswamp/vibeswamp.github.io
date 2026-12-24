@@ -1,5 +1,6 @@
 import * as T from "./vendor/three.mjs";
 import { CABIN } from "./cabin.mjs";
+import { solidClone } from "./controls.mjs";
 import { addNeighbourIslet, NEIGHBOUR_SOLIDS } from "./neighbour-islet.mjs";
 import { frogShape } from "./pond-life.mjs";
 import { reflectInWater } from "./water-reflection.mjs";
@@ -95,7 +96,7 @@ export function furnishHut({ scene, pack = null, cabin, owned = {}, stages = new
     // The model keeps its own offset from the landing pack (it stands on y = 0 there); the holder shrinks it.
     const holder = new T.Group();
     holder.name = `Clicker ${id}`;
-    holder.add(source.clone());
+    holder.add(solidClone(source));
     holder.scale.setScalar(scale);
     return holder;
   };

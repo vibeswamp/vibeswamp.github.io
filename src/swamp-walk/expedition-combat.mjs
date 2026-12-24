@@ -5,15 +5,16 @@
 // A hit (enhance 13.11): the struck foe and Klyop's strike pose hold still for the hitstop, then the foe is pushed
 // back along the blow and slows down (only where it could walk), flashes and staggers; a ring opens at the contact.
 // Night raiders rise out of the water or the boards before they act (EMERGE), the second on a path walks beside the
-// first (FLANK), day foes left at dusk fade out, and nobody stands inside Klyop (SPACE).
+// first (FLANK), day foes left at dusk fade out, and nobody stands inside Klyop or another foe (SPACE).
 import * as T from "./vendor/three.mjs";
 import { RAID_LIMIT, WAVES as RAID_WAVES } from "./p01-waves.mjs";
 import { WATER } from "./land.mjs";
 import { advanceCombo } from "./combo.mjs";
 import { inPerfectWindow, PERFECT } from "./perfect-dodge.mjs";
 import { MODELS } from "./quality.mjs";
+import { barricadeSide } from "./expedition-solids.mjs";
 import { closeSwingHeading, firstSwingHeading, wrenchReaches } from "./wrench-reach.mjs";
-import { BOSS, bufferAttack, CLOSE_AIM, COMBO, EMERGE, emergeLift, emerging, FADE, FLANK, FOCUS, FOES, HERO, keepApart, KNOCK,
+import { BOSS, bufferAttack, CLOSE_AIM, COMBO, EMERGE, emergeLift, emerging, FADE, FLANK, FOCUS, FOES, giveWay, HERO, KNOCK,
   MIDGE, offsetRoute, REGAIN, SPACE } from "./combat-tuning.mjs";
 
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -35,11 +36,15 @@ const DAY_KINDS = {
 // ?boss=1: the angry Fly takes the place of the Fly at the dam path in the day; not in the normal game yet.
 const BOSS_DAY = typeof location === "object" && new URLSearchParams(location.search).get("boss") === "1";
 const FLASH_TIME = 0.12;
+// How close to a barricade Klyop must stand, and how far past it his blow then goes.
+const OVER = { near: 1, reach: 1.75 };
 // Warm emissive of a night raider, so it reads against the dark water.
 const NIGHT_WARMTH = 0.45; // times the texel: about 0.18 of light on a mid-bright one
 // Flies and midges hang in the air; everyone else stands on the boards.
 const flying = kind => kind === "fly" || kind === "midge";
 const hoverOf = kind => flying(kind) ? 0.94 : 0;
+// The floor under a foe: the angry Fly hovers as high as the small one.
+const feetOf = (y, kind) => y - (kind === "boss" ? hoverOf("fly") : hoverOf(kind));
 const pathPoints = route => route.map(([x, z]) => ({ x, z }));
 
 function cloneRig(gltf) {
@@ -229,8 +234,9 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     entries.set(actorId, entry);
     const current = () => entry.runId === runId && entries.get(actorId) === entry;
     try {
-      if (!kinds[kind]) await loadNight();
-      const source = await getModel(kind);
+      // One more try before the night is given up: a failed load is dropped, so it is fetched afresh.
+      if (!kinds[kind]) await loadNight().catch(loadNight);
+      const source = await getModel(kind).catch(() => getModel(kind));
       if (!current()) return;
       const model = cloneRig(source);
       entry.rig = model.scene;
@@ -388,6 +394,23 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     impacts?.spawn(p.x - dx * reach, (volume.minY + volume.maxY) / 2, p.z - dz * reach, 0.24 + blow.knock * 0.12);
   }
 
+  // Bodies no longer overlap, and the second blow sweeps past Klyop's right: a thin foe (Tinnik) squarely at arm's
+  // length would stand inside the sweep untouched, so whoever is there is hit.
+  const atArm = (player, { actor, kind }) => {
+    const p = actor.position;
+    return distance(p, player) <= (SPACE[kind] ?? SPACE.foe) + 0.02 && Math.abs(feetOf(p.y, kind) - player.y) < SPACE.level
+      && Math.abs(turnTo(player.heading, Math.atan2(p.x - player.x, p.z - player.z))) < Math.PI / 6;
+  };
+
+  // A raider chewing a barricade stands further out than the wrench can follow across it (the boards are solid for
+  // Klyop alone), so a swing from close behind them reaches over.
+  const overWall = (player, { actor, kind, lock }) => {
+    const wall = lock?.structure, p = actor.position;
+    return wall?.kind === "wall" && wall.hp > 0 && distance(wall, player) < OVER.near && distance(p, player) <= OVER.reach
+      && barricadeSide(wall, player) * barricadeSide(wall, p) < 0 && Math.abs(feetOf(p.y, kind) - player.y) < SPACE.level
+      && Math.abs(turnTo(player.heading, Math.atan2(p.x - player.x, p.z - player.z))) < Math.PI / 4;
+  };
+
   function strike(run, player, stage, enemies) {
     const at = { x: player.x, y: player.y, z: player.z };
     const blow = COMBO[player.swingIndex ?? 0] ?? COMBO[0];
@@ -395,7 +418,8 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     for (const entry of enemies) {
       if (entry.actor.defeated || hitActors.has(entry.actorId)) continue;
       const { volume } = targetVolume(entry);
-      if (!wrenchReaches(stage, player, volume) || !clearAttack(entry.actor.position, at, kinds[entry.kind].lift)) continue;
+      if (!(wrenchReaches(stage, player, volume) || atArm(player, entry) || overWall(player, entry))
+        || !clearAttack(entry.actor.position, at, kinds[entry.kind].lift)) continue;
       const result = entry.actor.harm(blow.power * (run?.forged ? 2 : 1) * (run?.damage ?? 1));
       if (!result) continue;
       hitActors.add(entry.actorId);
@@ -458,25 +482,30 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     }
   }
 
-  // A foe never stands inside Klyop: it is eased out to arm's length, where it could walk.
-  function space(entry, player) {
-    const { actor, kind } = entry, p = actor.position;
-    // A dashing midge keeps to its lane.
-    if (actor.defeated || actor.charging && kind === "midge") return;
-    const ease = (from, gap) => {
-      const to = keepApart(p, from, gap);
-      const y = to && actor.standAt?.(to.x, to.z);
-      if (y != null && Number.isFinite(y)) p.set(to.x, y, to.z);
-    };
-    if (kind === "midge") {
-      for (const other of entries.values()) {
-        if (other !== entry && other.kind === "midge" && other.actor && !other.actor.defeated) {
-          ease(other.actor.position, SPACE.midge);
-        }
+  // Nobody stands inside Klyop or another foe: the crowd eases apart, each only where it could walk or fly.
+  function space(enemies, player, dt) {
+    // A dash along its lane passes through (the aim before it does not).
+    const crowd = enemies.filter(({ actor, group, emerge }) => !actor.defeated && group.visible && !emerging(emerge)
+      && !(actor.charging && actor.telegraph == null));
+    const bodies = crowd.map(({ actor, kind, freeze, lock }) => {
+      const { x, y, z } = actor.position;
+      return { x, z, y: feetOf(y, kind), body: SPACE.body[kind],
+        gap: SPACE[kind] ?? SPACE.foe, goal: lock?.structure ? lock : player,
+        busy: freeze > 0 || Boolean(actor.attacking || actor.charging),
+        // A raider swinging at the hut or a wall keeps its aim: the others go round it.
+        still: freeze > 0 || Boolean(lock?.structure && actor.attacking) };
+    });
+    giveWay(bodies, player.swimming ? null : player, dt).forEach((to, i) => {
+      if (!to) return;
+      const { actor } = crowd[i], p = actor.position;
+      // At an edge or a wall it slides along instead.
+      for (const [x, z] of [[to.x, to.z], [to.x, p.z], [p.x, to.z]]) {
+        const y = actor.standAt?.(x, z);
+        if (y == null || !Number.isFinite(y)) continue;
+        p.set(x, y, z);
+        break;
       }
-    }
-    if (player.swimming || Math.abs(p.y - player.y - hoverOf(kind)) > 0.9) return;
-    ease(player, kind === "boss" ? SPACE.boss : SPACE.foe);
+    });
   }
 
   // Klyop's feet and hands are free. A swing also waits out the hurt window, the tap for it is kept meanwhile.
@@ -645,7 +674,6 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
         }
         const slowed = route && distance(actor.position, approaches.deck.at(-1)) < 9 ? 1 - run.support.radio * 0.075 : 1;
         actor.update(dt * slowed, to, waypoint);
-        space(entry, player);
         // A strike winding up: the body warms with the windup, and a soft note sounds when Klyop is close.
         const tell = actor.telegraph ?? null;
         if (tell != null && entry.tell == null && distance(actor.position, player) < 3.2) feedback("tell");
@@ -662,6 +690,7 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
         }
         if (actor.gone) { entries.delete(actorId); remove(entry); }
       }
+      space(enemies, player, dt);
       pumpSpawns();
     },
   };

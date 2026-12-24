@@ -215,7 +215,8 @@ a:focus-visible, button:focus-visible, canvas:focus-visible { outline: 2px solid
   .walk-help-touch { display: block; }
   .walk-help { bottom: max(9px, calc(env(safe-area-inset-bottom) + 4px)); }
   .walk-status { bottom: max(145px, calc(env(safe-area-inset-bottom) + 133px)); }
-  .walk-prompt:not([data-vault]), .walk-prompt[data-deck-climb] { display: none; }
+  /* no keys on a phone: the action is named on its button, a climb on Jump */
+  .walk-sortie .walk-prompt { display: none; }
   .walk-touch:not([hidden]) {
     display: flex;
     align-items: end;
@@ -225,4 +226,8 @@ a:focus-visible, button:focus-visible, canvas:focus-visible { outline: 2px solid
     right: max(17px, env(safe-area-inset-right));
     pointer-events: none;
   }
+}
+/* narrower than this the help takes a third line, which runs under Jump and Attack; a climb is named on Jump anyway */
+@media (pointer: coarse) and (max-width: 389px) {
+  .walk-help-touch .walk-help-vault { display: none; }
 }
