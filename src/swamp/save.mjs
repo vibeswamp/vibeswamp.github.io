@@ -1,4 +1,4 @@
-import { gearOf, rankOf, roomOpen } from "./engine.mjs";
+import { badgeCount, gearOf, rankOf, roomOpen } from "./engine.mjs";
 
 const LEGACY_SAVE_KEY = "vibeswamp-swamp";
 export const SAVE_KEY = "vibeswamp-swamp:v2";
@@ -9,7 +9,7 @@ const dictionary = (value) => value && typeof value === "object" && !Array.isArr
 export function freshSave(pondSeen = 0, time = Date.now()) {
   return {
     v: 2, flies: 0, total: 0, clicks: 0, own: {}, done: {}, run: null, t: time, pondSeen, rank: 0,
-    stage: 0, room: "shore", ach: {}, visited: ["shore"], caught: 0, fatCaught: 0, teas: 0, teaBags: 0, sinceBag: 0,
+    stage: 0, room: "shore", ach: {}, achSeen: 0, tripSeen: "", visited: ["shore"], caught: 0, fatCaught: 0, teas: 0, teaBags: 0, sinceBag: 0,
     delivered: 0, harvests: 0, compiles: 0, swarms: 0, vibes: 0, walks: 0,
     activities: { gardenReady: 0, compileEnd: 0, compileReady: 0, teaUntil: 0, teaReady: 0, tongueReady: 0 }
   };
@@ -28,6 +28,10 @@ export function migrateSave(raw, data, time = Date.now()) {
   state.own = Object.fromEntries(Object.entries(dictionary(state.own)).map(([id, count]) => [id, Math.floor(number(count))]));
   state.done = { ...dictionary(state.done) };
   state.ach = { ...dictionary(state.ach) };
+  // badges seen on the «Ачивки» tab; a save from before the dot counts the ones it already has as seen
+  state.achSeen = Math.floor(number(raw.achSeen, badgeCount(state, data)));
+  // the last 3D trip already shown; unknown for an older save, which therefore does not tell an old trip again
+  if (typeof raw.tripSeen !== "string") delete state.tripSeen;
   state.run = state.run && data.builds.some((item) => item.id === state.run.id) && Number.isFinite(state.run.start)
     ? { ...state.run } : null;
   // Existing players receive the construction their lifetime catch has already earned.

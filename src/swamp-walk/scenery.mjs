@@ -17,6 +17,7 @@ import { BRIDGE, FLYTRAP, LANDMARKS, PIER, RETURN_PASSAGE, TUSSOCK, WATER, WATER
   LOOKOUTS, bridgeDistance, mix, random, sunVista, trailDistance } from "./land.mjs";
 import { FOG, HAZE, groundMist } from "./surface.mjs";
 import { beaverPoint } from "./beaver-site.mjs";
+import { LANDMARK_LANTERNS, LANTERNS } from "./world-places.mjs";
 
 const ART = "/swamp-walk/models/";
 const FACING = { stump: 2.28, beaver: -1.05, radio: RADIO_YAW, flytrap: -.50, tussock: .36 };
@@ -235,7 +236,6 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
     minY: PIER.y + 2.1, maxY: PIER.y + 2.44 });
   cameraSolids.push(new T.Box3(new T.Vector3(-1.78, PIER.y + 2.10, gate - .22),
     new T.Vector3(1.78, PIER.y + 2.44, gate + .22)));
-  lantern(-1.81, land.heightAt(-1.81, 22.55), 22.55, 1.15);
 
   for (let segment = 1; segment < BRIDGE.length; segment++) {
     const [ax, az, ay] = BRIDGE[segment - 1], [bx, bz, by] = BRIDGE[segment];
@@ -305,11 +305,10 @@ export async function addScenery(scene, land, manager, { sky, shows = () => true
       const x = point.x + Math.cos(angle) * point.radius, z = point.z + Math.sin(angle) * point.radius;
       stones.put(x, land.heightAt(x, z) + 0.02, z, 0.51, 0.25, 0.47, pick(rockColors), angle);
     }
-    lantern(point.x + point.width * 0.52, y, point.z + 0.65, 1.44);
+    const [dx, dz] = LANDMARK_LANTERNS[point.id];
+    lantern(point.x + dx, y, point.z + dz, 1.44);
   }
-  for (const [x, z] of [[-9, 24.5], [-20, 15.5], [-28, 1], [-23, -12], [20.4, -4.2], [29.6, -15], [25.7, -25], [17.1, -30.4], [-8, -42.6], [-18, -31]]) {
-    lantern(x, land.heightAt(x, z), z, 0.72);
-  }
+  for (const [x, z, post] of LANTERNS) lantern(x, land.heightAt(x, z), z, post);
 
   const mastX = 4.6, mastZ = -33, mastY = land.heightAt(mastX, mastZ);
   for (const sign of [-1, 1]) {

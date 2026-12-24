@@ -5,7 +5,7 @@ export const FISHING_PIER = {
   width: 1.64,
   endY: .93,
   action: { x: -4.50, z: 19.45, radius: .64 },
-  cast: { x: -6.35, z: 19.45 },
+  cast: { x: -7.05, z: 18.35 },
 };
 
 const CLIMBS = [

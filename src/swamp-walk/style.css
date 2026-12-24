@@ -72,6 +72,8 @@ a:focus-visible, button:focus-visible, canvas:focus-visible { outline: 2px solid
   cursor: pointer;
 }
 .walk-map button:hover, .walk-jump:active, .walk-center:active { background: #354734; }
+/* Android paints a square blue flash over these round buttons; :active above is their press feedback. */
+.walk-jump, .walk-center { -webkit-tap-highlight-color: transparent; }
 .walk-sortie {
   top: clamp(124px, 21vh, 164px);
   left: max(30px, env(safe-area-inset-left));

@@ -7,6 +7,10 @@ import { createScene, shoreArt } from "./swamp/scene.mjs";
 import { expeditionContext, reserveExpedition, settleExpedition } from "./swamp/expedition-save.mjs";
 import { markThreshold, takeThreshold } from "./swamp/threshold.mjs";
 import { fishOf, stockOf } from "./swamp/expedition-3d-save.mjs";
+import { GROW_MS, harvestPot, plantPot, readNursery, tendNursery } from "./swamp/nursery.mjs";
+import { createPotView } from "./swamp/pot-view.mjs";
+import { pluralWord, gateOf, earnedTrophy, buildOrder, canStartBuild, swipeStep, roomAfterSwipe, createSpeech, durationText, awayWorthACard, hiddenSpan,
+  tripSummary, tripSignature } from "./swamp/ui-logic.mjs";
 import { createLivingBackdrop } from "./swamp/backdrop-gl.mjs";
 
 // Klyop builds the swamp: a light clicker with the site toad. Texts come from content/swamp.json (built into the page),
@@ -27,6 +31,14 @@ function startClicker(host, textEl, lockedStorage) {
   const fmt = (n) => (n >= 1e6 ? big.format(n) : whole.format(Math.floor(n)));
   const fmtRate = (n) => (n >= 1e6 ? big.format(n) : n < 10 ? tenth.format(n) : whole.format(n));
   const fill = (s, o) => String(s ?? "").replace(/\{(\w+)\}/g, (_, k) => o[k]);
+  // The word next to a number agrees with the number as it is shown: «1 муха», «2 мухи», «5 мух»
+  // (content/swamp.json: {fly} and, after "for" and "in", {flyAcc}).
+  const shownWhole = (n) => (n >= 1e6 ? n : Math.floor(n));
+  const shownRate = (n) => (n >= 1e6 ? n : n < 10 ? Math.round(n * 10) / 10 : Math.round(n));
+  const flyWord = (value, forms = U.flyForms, compact) => pluralWord(locale, value, forms, compact);
+  const counted = (template, value, { show = fmt, shown = shownWhole(value), compact, ...rest } = {}) =>
+    fill(template, { n: show(value), fly: flyWord(shown, U.flyForms, compact), flyAcc: flyWord(shown, U.flyFormsAcc, compact), ...rest });
+  const rateText = (template, value) => fill(template, { n: fmtRate(value), fly: flyWord(shownRate(value)) });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -45,16 +57,23 @@ function startClicker(host, textEl, lockedStorage) {
   try { storage = window.localStorage; S = loadSave(storage, D); }
   catch (error) { host.textContent = V.saveProblem; return; }
   let saveWarning = false, hiddenAt = document.hidden ? Date.now() : 0;
+  // caught while the tab was hidden, told on the card when it comes back
+  let hiddenGain = 0, hiddenSeconds = 0;
+  const catchHidden = () => {
+    const time = Date.now(), span = hiddenSpan(hiddenAt, hiddenSeconds, time), caught = awayIncome(hiddenAt, hiddenAt + span * 1000);
+    S.flies += caught; S.total += caught;
+    hiddenGain += caught; hiddenSeconds += span;
+    hiddenAt = time;
+  };
   let writeOwner = true, survivorsActive = false;
   const save = () => {
     if (!writeOwner) return;
-    if (hiddenAt) {
-      const time = Date.now();
-      const caught = awayIncome(hiddenAt, time);
-      S.flies += caught; S.total += caught; hiddenAt = time;
-    }
+    if (hiddenAt) catchHidden();
     try { persistSave(storage, S); saveWarning = false; }
     catch (error) { saveWarning = true; }
+    showSaveStatus();
+  };
+  const showSaveStatus = () => {
     const status = host.querySelector(".sw-save-status");
     if (status) { status.textContent = saveWarning ? V.saveWarning : ""; status.hidden = !saveWarning; }
   };
@@ -94,12 +113,21 @@ function startClicker(host, textEl, lockedStorage) {
   }
   const away = Math.min(2 * 3600, Math.max(0, (Date.now() - (S.t || Date.now())) / 1000));
   const walk = Number.isFinite(S.expedition3d?.walkSeconds) ? Math.max(0, S.expedition3d.walkSeconds) : 0;
+  let got = 0;
   if ((away > 60 || walk > 0) && baseRate() > 0) {
-    const got = awayIncome(S.t || Date.now(), Date.now(), walk);
+    got = awayIncome(S.t || Date.now(), Date.now(), walk);
     S.flies += got; S.total += got;
-    note = [note, fill(walk > 0 ? U.walkAway : T.away, { n: fmt(got) })].filter(Boolean).join(" ");
   }
   if (walk > 0) S.expedition3d = { ...S.expedition3d, walkSeconds: 0 };
+  // Back through the door, or with something the 3D day brought that was not shown yet: the card tells the trip.
+  // A minute or more away with a catch is told there too and stays until closed; a shorter gap stays a line from Klyop.
+  const cameIn = takeThreshold("in");
+  const tripKey = tripSignature(S);
+  const tripNews = tripKey && tripKey !== S.tripSeen && (typeof S.tripSeen === "string" || cameIn || walk > 0) ? tripSummary(S) : null;
+  // a trip with news counts as told only once its card is closed; until then it comes back with the next visit
+  S.tripSeen = tripNews ? S.tripSeen || "" : tripKey;
+  const returned = tripNews || awayWorthACard(away, got) ? { seconds: away, got, walk: walk > 0, trip: tripNews, tripKey: tripNews ? tripKey : "" } : null;
+  if (!returned && got > 0) note = [note, counted(walk > 0 ? U.walkAway : T.away, got)].filter(Boolean).join(" ");
 
   // ---------- the page ----------
   const pic = (id) => `/brand/swamp/${id}.webp`;
@@ -131,6 +159,9 @@ function startClicker(host, textEl, lockedStorage) {
 <div class="sw-houses sw-houses-back" aria-hidden="true"></div>
 <div class="sw-shelter" aria-hidden="true"></div>
 <div class="sw-houses" aria-hidden="true"></div>
+<button type="button" class="sw-pot" aria-controls="sw-pots"></button>
+<p class="sw-trophies" hidden><img src="/brand/swamp/goods/amber.webp" alt="" draggable="false" loading="lazy" decoding="async"><span class="num" aria-hidden="true"></span><span class="sw-hidden-title"></span></p>
+<button type="button" class="sw-exit-door" aria-label="${U.exit.dock}" hidden><span>${U.exit.chip}</span></button>
 <button type="button" class="sw-klyop"><img class="sw-k" src="/brand/klyop-full.webp" alt="" draggable="false" decoding="async"><span class="sw-croak">${U.croak} <span class="num sw-per">+1</span></span></button>
 </div>
 <div class="sw-sky" aria-hidden="true"><span class="sw-cloud sw-cloud-a"></span><span class="sw-cloud sw-cloud-b"></span></div>
@@ -140,7 +171,7 @@ function startClicker(host, textEl, lockedStorage) {
 <p class="sw-toast" role="status" hidden></p>
 <p class="sw-say" aria-live="polite"></p>
 <div class="sw-hud">
-<div class="sw-gauge"><p class="sw-count"><span class="sw-num num">0</span> <span class="sw-unit">${T.flies}</span></p><p class="sw-rate"><span class="num sw-rate-n">0</span> ${T.perSec}<span class="sw-income-detail"></span></p></div>
+<div class="sw-gauge"><p class="sw-count"><span class="sw-num num">0</span> <span class="sw-unit">${T.flies}</span><span class="sw-tea-stock" hidden><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0v5M2 5h8l1 2v8H1V7z"/></svg><span class="num" aria-hidden="true"></span><span class="sw-hidden-title"></span></span></p><p class="sw-rate"><span class="num sw-rate-n">0</span> ${T.perSec}<span class="sw-income-detail"></span></p></div>
 <div class="sw-rank" title="${U.rankBonus}"><img class="sw-rank-img" src="${outfitPic(0)}" alt="" draggable="false" decoding="async"><div class="sw-rank-txt"><p class="sw-rank-t">${T.rank} <span class="num sw-rank-no">1</span><span class="sw-rank-name"></span></p><progress class="sw-rank-bar" max="100" value="0" aria-label="${T.rank}"></progress><p class="sw-rank-next"></p><p class="sw-rank-bonus">${U.rankBonus}</p></div></div>
 </div>
 <nav class="sw-rooms" aria-label="${U.locations}"></nav>
@@ -152,11 +183,20 @@ function startClicker(host, textEl, lockedStorage) {
 <button type="button" data-activity="tongue"><span class="sw-action-name"><span aria-hidden="true">↝</span> ${U.dock.tongue}</span><small></small></button>
 <button type="button" data-activity="compile"><span class="sw-action-name"><span aria-hidden="true">⌘</span> ${V.compile}</span><small></small><progress max="10" value="0" aria-label="${V.compile}" hidden></progress></button>
 <button type="button" class="sw-radio-toggle" aria-pressed="false"><span class="sw-action-name"><span aria-hidden="true">♪</span> ${U.radio}</span><small class="sw-radio-detail"></small></button>
+<button type="button" class="sw-pots-action" aria-controls="sw-pots" aria-expanded="false"><span class="sw-action-name"><span aria-hidden="true">✿</span> ${U.pots.name}</span><small></small></button>
+<button type="button" class="sw-exit-action" hidden><span class="sw-action-name">${U.exit.dock}</span></button>
+</div>
+<div class="sw-pots" id="sw-pots" role="group" aria-labelledby="sw-pots-title" hidden>
+<div class="sw-pots-pic" aria-hidden="true"></div>
+<div class="sw-pots-text"><h3 id="sw-pots-title">${U.pots.name}</h3><p class="sw-pots-line" role="status"></p><p class="sw-pots-feed"></p></div>
+<button type="button" class="sw-pots-close">${U.card.close}</button>
+<div class="sw-pots-actions"><button type="button" class="sw-pot-plant">${U.pots.plant}</button><button type="button" class="sw-pot-collect">${U.pots.collect}</button></div>
 </div>
 </section>
 <section class="sw-side" aria-labelledby="sw-management">
 <h2 id="sw-management" class="sw-hidden-title">${U.management}</h2>
-<button type="button" class="sw-construct"><span class="sw-stage-preview" aria-hidden="true"></span><span class="sw-what"><span class="sw-next-l">${U.next}</span><span class="sw-name"></span><span class="sw-text sw-stage-gate"></span></span><span class="sw-price"><span class="sw-stage-cost num"></span><span class="sw-build-l">${V.buildStage}</span></span></button>
+<section class="sw-card" aria-labelledby="sw-card-title" hidden><div class="sw-card-head"><h3 id="sw-card-title"></h3><button type="button" class="sw-card-close">${U.card.close}</button></div><div class="sw-card-body" role="status"></div></section>
+<button type="button" class="sw-construct"><span class="sw-stage-preview" aria-hidden="true"></span><span class="sw-what"><span class="sw-next-l">${U.next}</span><span class="sw-name"></span><span class="sw-text sw-stage-gate"></span><progress class="sw-gate-bar" max="100" value="0" hidden></progress></span><span class="sw-price"><span class="sw-stage-cost num"></span><span class="sw-build-l">${V.buildStage}</span></span></button>
 <div class="sw-needs" hidden><p class="sw-needs-l"></p><p class="sw-needs-actions"><button type="button" class="sw-buy-action sw-tolya"></button><button type="button" class="sw-go3d">${U.go3d}</button></p></div>
 <div class="sw-tabs" role="tablist" aria-label="${U.management}">${Object.entries(V.tabs).map(([id, name], i) => `<button type="button" role="tab" id="sw-tab-${id}" aria-controls="sw-panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${id}">${name}</button>`).join("")}</div>
 <div class="sw-panels">
@@ -173,7 +213,7 @@ function startClicker(host, textEl, lockedStorage) {
 </div>
 <div class="sw-panel" id="sw-panel-construction" role="tabpanel" aria-labelledby="sw-tab-construction" tabindex="0" hidden>
 <h3 class="sw-panel-h">${V.projects}</h3>
-<ol class="sw-list sw-builds">${builds.map((b) => `<li><button type="button" class="sw-build" data-id="${b.id}"><span class="sw-what"><span class="sw-name">${b.name}</span><span class="sw-text">${b.text}</span></span><span class="sw-price"><span class="num sw-cost">${fmt(b.cost)}</span><span class="sw-state"></span></span><span class="sw-bar" aria-hidden="true"><span></span></span></button></li>`).join("")}</ol>
+<ol class="sw-list sw-builds">${builds.map((b) => `<li><button type="button" class="sw-build" data-id="${b.id}"><span class="sw-what"><span class="sw-name">${b.name}</span><span class="sw-text">${b.text}</span></span><span class="sw-price"><span class="num sw-cost">${fmt(b.cost)}</span><span class="sw-state"></span></span><span class="sw-bar" aria-hidden="true"><span></span></span></button></li>`).join("")}<li class="sw-done-fold" hidden><button type="button" class="sw-done-row" aria-expanded="false" aria-controls="sw-builds-done"></button><ol class="sw-list sw-builds-done" id="sw-builds-done" hidden></ol></li></ol>
 <h3 class="sw-panel-h sw-stage-progress"></h3><ol class="sw-stage-history"></ol>
 </div>
 <div class="sw-panel" id="sw-panel-achievements" role="tabpanel" aria-labelledby="sw-tab-achievements" tabindex="0" hidden><p class="sw-ach-count"></p>${Object.entries(U.achGroups).map(([group, title]) => `<h3 class="sw-panel-h">${title}</h3><ol class="sw-ach-grid">${D.achievements.filter((a) => a.group === group).map((a) => `<li class="sw-ach locked" data-ach="${a.id}"><button type="button" class="sw-ach-tile"><span class="sw-ach-icon"></span><span class="sw-ach-name"></span><span class="sw-ach-bar" aria-hidden="true"><span></span></span></button></li>`).join("")}</ol>`).join("")}</div>
@@ -184,7 +224,7 @@ function startClicker(host, textEl, lockedStorage) {
 </div>
 <div class="sw-mini" aria-hidden="true" inert>
 <button type="button" class="sw-mini-croak" tabindex="-1"><img src="/brand/klyop-head.webp" alt="" draggable="false" decoding="async"><span>${U.croak}</span></button>
-<span class="sw-mini-count"><span class="num sw-mini-num"></span> ${T.flies}</span>
+<span class="sw-mini-count"><span class="num sw-mini-num"></span> <span class="sw-mini-unit">${T.flies}</span></span>
 <button type="button" class="sw-mini-next" tabindex="-1"></button>
 </div>
 <p class="sw-save-status" role="status" hidden></p>`;
@@ -207,6 +247,10 @@ function startClicker(host, textEl, lockedStorage) {
   const marketTab = $("#sw-tab-market"), marketPanel = $("#sw-panel-market"), calmLine = $(".sw-calm-line"), amberNone = $(".sw-amber-none");
   const goodCards = [...host.querySelectorAll(".sw-good")], gearItems = [...host.querySelectorAll(".sw-gear-item")];
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const gateBar = $(".sw-gate-bar"), unit = $(".sw-unit"), miniUnit = $(".sw-mini-unit"), teaStock = $(".sw-tea-stock");
+  const card = $(".sw-card"), cardTitle = $("#sw-card-title"), cardBody = $(".sw-card-body");
+  const trophies = $(".sw-trophies"), exitDoor = $(".sw-exit-door"), exitAction = $(".sw-exit-action");
+  const exitLink = document.querySelector(".sw-walk-link");
   // The next building step in the card: a small crop of the scene as it will look once the step is built (the same
   // cut-out layers stacked on the painting), dimmed until there are flies enough. Steps without pictures show "?".
   const preview = $(".sw-stage-preview");
@@ -241,15 +285,36 @@ function startClicker(host, textEl, lockedStorage) {
     catch { living = null; }
   }
   if (living) world.classList.add("gl-live");
-  const drawScene = createScene({ world, houses, housesBack, rooms: $(".sw-rooms"), data: D, text: V, producerLabels,
-    onBackdrop: (painting, mask, shore) => living?.set(painting, mask, shore), onRoom: (room) => {
+  const enterRoom = (room) => {
     if (!roomOpen(S, D, room)) { speak(V.roomHints[room]); return; }
     if (S.room === room) return;
     S.room = room;
     if (!S.visited.includes(room)) S.visited.push(room);
     kEvent(["walk", "wave"]);
     drawScene(S); render(); save();
-  } });
+  };
+  const drawScene = createScene({ world, houses, housesBack, rooms: $(".sw-rooms"), data: D, text: V, producerLabels,
+    onBackdrop: (painting, mask, shore) => living?.set(painting, mask, shore), onRoom: enterRoom });
+
+  // A sideways swipe over the scene goes to the next or the previous open room; up and down still scrolls the page.
+  let swipe = null, swipedAt = -1e9;
+  world.addEventListener("pointerdown", (event) => {
+    swipe = event.isPrimary && event.pointerType !== "mouse" && !event.target.closest(".sw-fly, .sw-fat, .sw-rooms")
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  }, true);
+  world.addEventListener("pointercancel", () => { swipe = null; });
+  world.addEventListener("pointerup", (event) => {
+    const from = swipe;
+    swipe = null;
+    if (!from || from.id !== event.pointerId) return;
+    const step = swipeStep(event.clientX - from.x, event.clientY - from.y);
+    if (!step) return;
+    swipedAt = now();
+    const room = roomAfterSwipe(D.rooms.map(({ id }) => id), (id) => roomOpen(S, D, id), S.room, step);
+    if (room) enterRoom(room);
+  });
+  // a swipe that began on Klyop or on the door is not a tap on them
+  world.addEventListener("click", (event) => { if (event.detail && now() - swipedAt < 300) { event.stopPropagation(); event.preventDefault(); } }, true);
 
   // Computer: the game takes the window's height between the header and the radio bar, nothing to scroll.
   const game = $(".sw-game");
@@ -265,7 +330,18 @@ function startClicker(host, textEl, lockedStorage) {
   if (radioBar && "ResizeObserver" in window) new ResizeObserver(fit).observe(radioBar);
 
   // Phone: once the scene scrolls away, a slim bar keeps the catch, a croak and the next step in reach.
-  $(".sw-mini-croak").addEventListener("click", () => btn.click());
+  // the catch from the bar pops over its button (the scene is off screen), and the number gives a small bump
+  const miniCroak = $(".sw-mini-croak");
+  miniCroak.addEventListener("click", () => {
+    if (btn.disabled) return;
+    const got = croak();
+    if (calm) return;
+    const p = document.createElement("span");
+    p.className = "sw-mini-pop num"; p.textContent = `+${fmtRate(got)}`; p.setAttribute("aria-hidden", "true");
+    miniCroak.append(p);
+    setTimeout(() => p.remove(), 700);
+    miniNum.classList.remove("bump"); void miniNum.offsetWidth; miniNum.classList.add("bump");
+  });
   miniNext.addEventListener("click", () => {
     if (!construct.disabled) construct.click();
     else world.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -287,7 +363,7 @@ function startClicker(host, textEl, lockedStorage) {
       $(`#sw-panel-${item.dataset.tab}`).hidden = !selected;
     }
   };
-  $(".sw-tabs").addEventListener("click", (event) => { const tab = event.target.closest("[role=tab]"); if (tab) selectTab(tab); });
+  $(".sw-tabs").addEventListener("click", (event) => { const tab = event.target.closest("[role=tab]"); if (tab) { selectTab(tab); render(); } });
   $(".sw-tabs").addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -295,12 +371,22 @@ function startClicker(host, textEl, lockedStorage) {
     let next = event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : (index + 1) % tabs.length;
     if (event.key === "Home") next = 0;
     if (event.key === "End") next = tabs.length - 1;
-    selectTab(tabs[next]); tabs[next].focus();
+    selectTab(tabs[next]); tabs[next].focus(); render();
   });
+  // a dot on a tab: a project can be started now, or there are badges not looked at yet
+  const buildsTab = $("#sw-tab-construction"), achTab = $("#sw-tab-achievements"), achPanel = $("#sw-panel-achievements");
+  const markTab = (tab, on, hint) => {
+    if (tab.classList.contains("dot") === on) return;
+    tab.classList.toggle("dot", on);
+    if (on) tab.setAttribute("aria-label", `${tab.textContent}, ${hint}`);
+    else tab.removeAttribute("aria-label");
+  };
 
-  let sayTimer = 0;
-  const speak = (s) => { if (!s) return; say.textContent = s; say.classList.add("on"); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove("on"), 3400); };
-  const sayRandom = () => speak(T.say[Math.floor(Math.random() * T.say.length)]);
+  // Klyop says one thing at a time (swamp/ui-logic.mjs): news waits its turn, an answer to a tap shows at once,
+  // idle chatter only fills silence
+  const speech = createSpeech({ show: (text) => { say.textContent = text; say.classList.add("on"); }, hide: () => say.classList.remove("on") });
+  const speak = speech.say, news = speech.announce;
+  const sayRandom = () => speech.chatter(T.say[Math.floor(Math.random() * T.say.length)]);
 
   // ---------- Klyop's frames ----------
   const ANIM = "/brand/klyop/anim/";
@@ -490,7 +576,7 @@ function startClicker(host, textEl, lockedStorage) {
     const message = toastQueue.shift();
     if (!message) { $(".sw-toast").hidden = true; toastTimer = 0; return; }
     $(".sw-toast").textContent = message; $(".sw-toast").hidden = false;
-    toastTimer = setTimeout(showToast, 2200);
+    toastTimer = setTimeout(showToast, 3000);
   };
   // ---------- badges: 34 of them in five groups, each open one adds 1% to the income (engine.badgeCount) ----------
   // Icons are existing pictures: buildings (b:), Klyop's poses (k:), a crop of a building step (s:), the drawn fly.
@@ -538,6 +624,8 @@ function startClicker(host, textEl, lockedStorage) {
     const count = badgeCount(S, D);
     const label = fill(V.achievementCount, { n: count, max: D.achievements.length, p: count });
     if ($(".sw-ach-count").textContent !== label) $(".sw-ach-count").textContent = label;
+    if (!achPanel.hidden) S.achSeen = count;
+    markTab(achTab, count > (S.achSeen || 0), U.dotAch);
     if (changed) save();
   };
   // tapping a tile: Klyop reads what it is for and how far along you are
@@ -565,8 +653,8 @@ function startClicker(host, textEl, lockedStorage) {
     garden.disabled = S.stage < 1 || time < activities.gardenReady;
     if (S.stage < 1) status(garden, Dk.gardenLock, U.gardenLock);
     else if (time < activities.gardenReady) status(garden, fill(V.growing, { n: secondsLeft(activities.gardenReady) }));
-    else if (activities.gardenReady) status(garden, fill(Dk.gardenHarvest, { n: fmt(gardenReward()) }), fill(U.gardenHarvest, { n: fmt(gardenReward()) }));
-    else status(garden, fill(Dk.gardenPlant, { s: D.activities.garden.seconds, n: fmt(gardenReward()) }), fill(U.gardenPlant, { s: D.activities.garden.seconds, n: fmt(gardenReward()) }));
+    else if (activities.gardenReady) status(garden, counted(Dk.gardenHarvest, gardenReward()), counted(U.gardenHarvest, gardenReward()));
+    else status(garden, counted(Dk.gardenPlant, gardenReward(), { s: D.activities.garden.seconds }), counted(U.gardenPlant, gardenReward(), { s: D.activities.garden.seconds }));
 
     const compile = $('[data-activity="compile"]');
     const compiling = activities.compileEnd > 0;
@@ -575,7 +663,7 @@ function startClicker(host, textEl, lockedStorage) {
     else if (!own("stump")) status(compile, Dk.compileStump, U.compileStump);
     else if (S.room !== "workshop") status(compile, Dk.compileRoom, U.compileRoom);
     else if (time < activities.compileReady) status(compile, fill(V.cooldown, { n: secondsLeft(activities.compileReady) }));
-    else status(compile, fill(Dk.compileReady, { n: fmt(compileReward()), s: D.activities.compile.seconds }), fill(U.compileReady, { n: fmt(compileReward()), s: D.activities.compile.seconds }));
+    else status(compile, counted(Dk.compileReady, compileReward(), { s: D.activities.compile.seconds }), counted(U.compileReady, compileReward(), { s: D.activities.compile.seconds }));
     const progress = compile.querySelector("progress");
     progress.hidden = !compiling; progress.max = D.activities.compile.seconds;
     progress.value = D.activities.compile.seconds - secondsLeft(activities.compileEnd);
@@ -595,7 +683,7 @@ function startClicker(host, textEl, lockedStorage) {
     const count = fliesEl.childElementCount;
     tongue.disabled = time < activities.tongueReady || !count;
     if (time < activities.tongueReady) status(tongue, fill(V.cooldown, { n: secondsLeft(activities.tongueReady) }));
-    else if (count) status(tongue, fill(Dk.swarmReady, { c: count, n: fmt(flyReward(count)) }), fill(U.swarmCatch, { c: count, n: fmt(flyReward(count)) }));
+    else if (count) status(tongue, fill(Dk.swarmReady, { c: count, fly: flyWord(count), n: fmt(flyReward(count)) }), counted(U.swarmCatch, flyReward(count), { c: count }));
     else status(tongue, Dk.swarmEmpty, U.swarmEmpty);
   };
 
@@ -622,7 +710,7 @@ function startClicker(host, textEl, lockedStorage) {
     if (calmLeft > 0) setText(calmLine, fill(U.market.calm, { n: Math.round((calmBoost(D) - 1) * 100), t: clock(calmLeft) }));
     for (const el of gearItems) {
       const item = D.gear.find((g) => g.id === el.dataset.gear), status = gearStatus(S, D, item), price = gearPrice(S, D, item);
-      const cost = [fill(U.market.gearBuy, { n: fmt(price) }), item.wood ? fill(U.market.gearMats, { w: item.wood }) : "", item.resin ? fill(U.market.gearResin, { r: item.resin }) : ""].filter(Boolean).join(" · ");
+      const cost = [counted(U.market.gearBuy, price), item.wood ? fill(U.market.gearMats, { w: item.wood }) : "", item.resin ? fill(U.market.gearResin, { r: item.resin }) : ""].filter(Boolean).join(" · ");
       const ready = status === "open" && S.flies >= price && mats.wood >= item.wood && mats.resin >= item.resin;
       el.disabled = !ready;
       el.classList.toggle("done", status === "owned");
@@ -635,7 +723,7 @@ function startClicker(host, textEl, lockedStorage) {
 
   const render = () => {
     if (survivorsActive) return;
-    checkAchievements(); renderActivities(); drawScene(S);
+    checkAchievements(); renderActivities(); drawPot(readNursery(S, Date.now())); drawScene(S);
     const next = D.stages[S.stage];
     $(".sw-stage-progress").textContent = fill(V.stageProgress, { n: S.stage, max: D.stages.length });
     const needs = stageNeeds(S, D), mats = materialsOf(S);
@@ -650,14 +738,21 @@ function startClicker(host, textEl, lockedStorage) {
     // planks, resin and amber the step asks for: what is there of each
     const needList = needs ? [["wood", U.needWood], ["resin", U.needResin], ["amber", U.needAmber]].filter(([item]) => needs.need[item])
       .map(([item, line]) => fill(line, { h: Math.min(mats[item], needs.need[item]), n: needs.need[item] })).join(", ") : "";
-    const gate = next && S.total < next.total ? fill(V.stageGate, { n: fmt(next.total - S.total) })
-      : next && S.flies < next.cost ? fill(U.stageNeed, { n: fmt(next.cost - S.flies) }) : "";
-    $(".sw-stage-gate").textContent = gate;
+    // until the lifetime catch opens the step, the card shows how far that is instead of a price
+    const gate = gateOf(next, S.total);
+    construct.classList.toggle("gated", !!gate);
+    gateBar.hidden = !gate;
+    if (gate && gateBar.value !== gate.percent) {
+      gateBar.value = gate.percent;
+      gateBar.setAttribute("aria-label", `${fmt(gate.done)} / ${fmt(gate.need)}`);
+    }
+    setText($(".sw-stage-gate"), gate ? counted(V.stageGate, gate.left)
+      : next && S.flies < next.cost ? counted(U.stageNeed, Math.ceil(next.cost - S.flies)) : "");
     needsBox.hidden = !lacking;
     if (lacking) {
       setText(needsLine, fill(U.needs, { list: needList }));
       const price = missingPrice(S, D);
-      setText(tolyaBuy, fill(U.tolyaBuy, { n: fmt(price) }));
+      setText(tolyaBuy, counted(U.tolyaBuy, price));
       tolyaBuy.disabled = S.flies < price;
       go3d.hidden = !document.querySelector(".sw-walk-link");
     }
@@ -665,7 +760,8 @@ function startClicker(host, textEl, lockedStorage) {
     if (marketTab.hidden && marketTab.getAttribute("aria-selected") === "true") selectTab(tabs[0]);
     if (!marketPanel.hidden) renderMarket(needs, mats);
     miniNum.textContent = fmt(S.flies);
-    const miniText = next ? `${V.stages[next.id]} · ${lacking ? U.needsMini : fmt(next.cost)}` : "";
+    setText(miniUnit, flyWord(shownWhole(S.flies)));
+    const miniText = next ? `${V.stages[next.id]} · ${gate ? `${gate.percent}%` : lacking ? U.needsMini : fmt(next.cost)}` : "";
     if (miniNext.textContent !== miniText) miniNext.textContent = miniText;
     miniNext.classList.toggle("can", !construct.disabled);
     if (historyStage !== S.stage) {
@@ -684,9 +780,27 @@ function startClicker(host, textEl, lockedStorage) {
     const modifiers = boosts();
     const passive = baseRate();
     num.textContent = fmt(S.flies);
+    setText(unit, flyWord(shownWhole(S.flies)));
+    const bags = S.teaBags || 0;
+    teaStock.hidden = !bags;
+    if (bags) {
+      const label = fill(U.teaBagStock, { n: fmt(bags) });
+      teaStock.title = label;
+      setText(teaStock.querySelector(".num"), fmt(bags));
+      setText(teaStock.querySelector(".sw-hidden-title"), label);
+    }
+    // the way out: the button under the scene, and the door of the hut once it stands
+    exitAction.hidden = !exitLink;
+    exitDoor.hidden = !exitLink || S.room !== "shore" || !hasStage(S, D, "door");
+    const amberKept = S.expedition3d?.best?.trophies > 0 ? Math.max(1, mats.amber) : 0;
+    trophies.hidden = !amberKept || S.room !== "shore";
+    if (!trophies.hidden) {
+      setText(trophies.querySelector(".num"), `×${fmt(amberKept)}`);
+      setText(trophies.querySelector(".sw-hidden-title"), `${U.trips.amber}: ${fmt(amberKept)}`);
+    }
     rateN.textContent = fmtRate(incomeRate(S, D, modifiers));
     per.textContent = `+${fmtRate(perClick())}`;
-    const incomeLines = [fill(U.baseIncome, { n: fmtRate(passive) })];
+    const incomeLines = [rateText(U.baseIncome, passive)];
     if (modifiers.radio) incomeLines.push(fill(U.radioIncome, { n: vibePct() }));
     if (modifiers.tea) incomeLines.push(fill(U.teaIncome, { n: Math.round((D.activities.tea.multiplier - 1) * 100) }));
     if (modifiers.swarm) incomeLines.push(U.swarmIncome);
@@ -723,7 +837,7 @@ function startClicker(host, textEl, lockedStorage) {
     rankBonus.hidden = r === RANKS.length - 1;
     if (!rankBonus.hidden) {
       rankBar.value = Math.min(100, (100 * (S.total - RANKS[r])) / (RANKS[r + 1] - RANKS[r]));
-      rankNext.textContent = fill(T.rankNext, { n: fmt(RANKS[r + 1] - S.total) });
+      rankNext.textContent = counted(T.rankNext, Math.ceil(RANKS[r + 1] - S.total));
     } else { rankBar.value = 100; rankNext.textContent = T.rankMax; }
     // the shop: what you have, plus one silhouette of what comes next
     let teaser = false;
@@ -740,18 +854,19 @@ function startClicker(host, textEl, lockedStorage) {
       el.querySelector(".sw-text").textContent = seen ? b.text : "";
       el.title = seen ? b.text : "";
       // the full "Buy for N flies" on a computer, the price alone on a phone (the row is narrow)
-      const full = fill(U.buy, { n: whole.format(price) });
+      const full = counted(U.buy, price, { show: whole.format, shown: Math.round(price), compact: false });
       if (action.dataset.full !== full) {
         action.dataset.full = full;
         action.innerHTML = '<span class="sw-buy-full"></span><span class="sw-buy-short"></span>';
         action.firstChild.textContent = full;
-        action.lastChild.textContent = fill(U.buyShort, { n: fmt(price) });
+        action.lastChild.textContent = counted(U.buyShort, price);
         action.setAttribute("aria-label", full);
       }
       gainLabel.hidden = !seen;
       if (seen) {
         const upgraded = { ...S, own: { ...S.own, [b.id]: own(b.id) + 1 } };
-        gainLabel.textContent = fill(U.purchaseGain, { n: precise.format(calculateBaseRate(upgraded, D) - passive) });
+        const gain = calculateBaseRate(upgraded, D) - passive;
+        gainLabel.textContent = counted(U.purchaseGain, gain, { show: precise.format, shown: Math.round(gain * 100) / 100, compact: false });
       }
       // how many you have: a small count on the picture's corner, like on the scene
       const ownLabel = own(b.id) ? `×${own(b.id)}` : "";
@@ -774,6 +889,8 @@ function startClicker(host, textEl, lockedStorage) {
       el.querySelector(".sw-bar span").style.width = running ? `${Math.min(100, (100 * (Date.now() - S.run.start)) / (b.sec * 1000))}%` : S.done[b.id] ? "100%" : "0%";
       el.disabled = !!(S.done[b.id] || S.run || S.flies < b.cost);
     });
+    sortBuilds();
+    markTab(buildsTab, canStartBuild(builds, S), U.dotBuild);
   };
 
   // ---------- pops and rings ----------
@@ -795,17 +912,31 @@ function startClicker(host, textEl, lockedStorage) {
     setTimeout(() => r.remove(), 600);
   };
 
-  const reward = (value, message) => {
-    S.flies += value; S.total += value;
-    if (message) speak(message);
+  const reward = (value) => { S.flies += value; S.total += value; };
+  // the bag flies from where it was found to the count next to the flies
+  const flyTeaBag = (x, y) => {
+    if (calm || teaStock.hidden) return;
+    const bag = teaStock.querySelector("svg").cloneNode(true);
+    bag.setAttribute("class", "sw-tea-flight");
+    bag.style.left = `${x}px`; bag.style.top = `${y}px`;
+    pops.append(bag);
+    const to = teaStock.getBoundingClientRect(), from = world.getBoundingClientRect();
+    const dx = to.left - from.left + 6 - x, dy = to.top - from.top + 8 - y;
+    const flight = bag.animate([{ transform: "translate(-50%, -50%) scale(1.6)" },
+      { transform: `translate(calc(-50% + ${(dx * 0.4).toFixed(0)}px), calc(-50% + ${(dy * 0.65).toFixed(0)}px)) scale(1.4)`, offset: 0.55 },
+      { transform: `translate(calc(-50% + ${dx.toFixed(0)}px), calc(-50% + ${dy.toFixed(0)}px)) scale(1)` }],
+      { duration: 700, easing: "ease-in", fill: "forwards" });
+    flight.onfinish = () => bag.remove();
   };
   // a delivered fly brings a tea bag now and then: 8% each time, and surely by the 12th delivery without one
-  const rollTeaBag = () => {
+  const rollTeaBag = (x, y) => {
     S.sinceBag = (S.sinceBag || 0) + 1;
     if (Math.random() >= 0.08 && S.sinceBag < 12) return;
     S.sinceBag = 0;
     S.teaBags++;
-    speak(U.teaBagDrop);
+    news(U.teaBagDrop);
+    render();
+    flyTeaBag(x, y);
   };
   const catchFlies = (flies, delivered = false) => {
     const visible = flies.filter((fly) => fly.isConnected);
@@ -817,7 +948,8 @@ function startClicker(host, textEl, lockedStorage) {
     visible.forEach((fly) => fly.remove());
     S.caught += visible.length;
     reward(value); pop(`+${fmt(value)}`, position.left - bounds.left + 22, position.top - bounds.top, "small");
-    if (delivered) { S.delivered = (S.delivered || 0) + 1; rollTeaBag(); }
+    VS().sound?.("plop");
+    if (delivered) { S.delivered = (S.delivered || 0) + 1; rollTeaBag(position.left - bounds.left + 22, position.top - bounds.top + 22); }
     kEvent(["fly"]);
   };
   // Water zones in % of the painting: the banks left and right, and the open middle while the painting has no hut.
@@ -841,7 +973,7 @@ function startClicker(host, textEl, lockedStorage) {
     return [(clientX - box.left) / box.width * 100, (clientY - box.top) / box.height * 100];
   };
   world.addEventListener("pointerdown", (event) => {
-    if (event.target.closest(".sw-klyop, .sw-fly, .sw-fat, .sw-rooms, .sw-hud, .sw-meter")) return;
+    if (event.target.closest(".sw-klyop, .sw-fly, .sw-fat, .sw-rooms, .sw-hud, .sw-meter, .sw-exit-door, .sw-pot")) return;
     const [x, y] = artPoint(event);
     if (onWater(x, y)) ripple(x, y, true);
   });
@@ -899,7 +1031,7 @@ function startClicker(host, textEl, lockedStorage) {
     const activity = button.dataset.activity, time = Date.now(), activities = S.activities;
     if (activity === "garden" && S.stage >= 1 && time >= activities.gardenReady) {
       if (activities.gardenReady) {
-        reward(gardenReward(), V.gardenSay); activities.gardenReady = 0; S.harvests = (S.harvests || 0) + 1; kEvent(["wave"]);
+        reward(gardenReward()); speak(V.gardenSay); activities.gardenReady = 0; S.harvests = (S.harvests || 0) + 1; kEvent(["wave"]);
       } else activities.gardenReady = time + D.activities.garden.seconds * 1000;
     }
     if (activity === "compile" && S.room === "workshop" && own("stump") && !activities.compileEnd && time >= activities.compileReady) {
@@ -919,8 +1051,42 @@ function startClicker(host, textEl, lockedStorage) {
     render(); save();
   });
 
+  // ---------- the pot: the save is written first and only then the page, so a failed write gives nothing twice ----------
+  const potsButton = $(".sw-pots-action"), potsPanel = $(".sw-pots");
+  const drawPot = createPotView({ spot: $(".sw-pot"), action: potsButton, panel: potsPanel, words: U.pots, growSeconds: GROW_MS / 1000, fill });
+  const tendPot = (apply) => {
+    if (!writeOwner) return false;
+    const next = apply(S);
+    if (next === S) return false;
+    try { persistSave(storage, next); saveWarning = false; S = next; }
+    catch (error) { saveWarning = true; }
+    showSaveStatus();
+    return !saveWarning;
+  };
+  const showPots = (open, byKeyboard) => {
+    potsPanel.hidden = !open;
+    potsButton.setAttribute("aria-expanded", String(open));
+    if (!open) { if (byKeyboard) potsButton.focus({ preventScroll: true }); return; }
+    potsPanel.scrollIntoView({ block: "nearest" });
+    if (byKeyboard) potsPanel.querySelector(".sw-pots-actions button:not(:disabled), .sw-pots-close").focus({ preventScroll: true });
+  };
+  potsButton.addEventListener("click", (event) => showPots(potsPanel.hidden, !event.detail));
+  $(".sw-pot").addEventListener("click", (event) => showPots(true, !event.detail));
+  $(".sw-pots-close").addEventListener("click", (event) => showPots(false, !event.detail));
+  potsPanel.addEventListener("keydown", (event) => { if (event.key === "Escape") showPots(false, true); });
+  $(".sw-pot-plant").addEventListener("click", () => { if (tendPot((state) => plantPot(state, Date.now()))) render(); });
+  $(".sw-pot-collect").addEventListener("click", () => {
+    const sprout = readNursery(S, Date.now()).pot?.id;
+    let flies = 0;
+    const kept = tendPot((state) => { const harvest = harvestPot(state, D, sprout, Date.now()); flies = harvest.flies; return harvest.state; });
+    if (!kept) return;
+    speak(counted(U.pots.got, flies)); kEvent(["wave"]); render();
+  });
+
   // ---------- croak ----------
-  btn.addEventListener("click", (e) => {
+  let croakSoundAt = -1e9;
+  // one croak, from Klyop himself or from the phone's bar; returns what it brought
+  const croak = () => {
     const t = now();
     if (t >= vibeUntil) {
       vibe = Math.min(1, vibe + 0.08);
@@ -928,14 +1094,19 @@ function startClicker(host, textEl, lockedStorage) {
     }
     const v = perClick();
     S.flies += v; S.total += v; S.clicks++;
+    kClick();
+    // a voice now and then, not on every tap of a quick run
+    if (t - croakSoundAt >= 350) { croakSoundAt = t; VS().sound?.("croak"); }
+    if (S.clicks % 60 === 0) sayRandom();
+    render();
+    return v;
+  };
+  btn.addEventListener("click", (e) => {
+    const t = now(), v = croak();
     const r = world.getBoundingClientRect();
     const x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2;
     pop(`+${fmtRate(v)}`, x, y, t < vibeUntil || t < stormUntil ? "hot" : "");
     ring(x, y);
-    kClick();
-    VS().sound?.("plop");
-    if (S.clicks % 60 === 0) sayRandom();
-    render();
   });
 
   host.addEventListener("click", (e) => {
@@ -991,6 +1162,7 @@ function startClicker(host, textEl, lockedStorage) {
     S = freshSave(pond);
     vibe = 0; vibeUntil = 0; swarmUntil = 0; stormUntil = 0;
     toastQueue.length = 0; clearTimeout(toastTimer); toastTimer = 0; $(".sw-toast").hidden = true;
+    speech.clear(); closeCard(); hiddenGain = 0; hiddenSeconds = 0; buildSignature = "";
     historyStage = -1; initialAchievements = true;
     K.events.length = 0; K.seq = null; K.asleep = false; K.lastInput = now();
     fliesStarted = false; nextFlyAt = 0; fliesEl.replaceChildren();
@@ -1020,7 +1192,7 @@ function startClicker(host, textEl, lockedStorage) {
       if (roll < 0.5) {
         const got = Math.max(30, baseRate() * 30 + perClick() * 20);
         S.flies += got; S.total += got;
-        speak(fill(T.fat, { n: fmt(got) }));
+        speak(counted(T.fat, got));
       } else if (roll < 0.75) { swarmUntil = now() + 15000; speak(T.swarm); }
       else { stormUntil = now() + 10000; speak(T.storm); }
       if (delivered) {
@@ -1029,7 +1201,7 @@ function startClicker(host, textEl, lockedStorage) {
         const position = kImg.getBoundingClientRect(), bounds = world.getBoundingClientRect();
         reward(bonus);
         pop(`+${fmt(bonus)}`, position.left - bounds.left + position.width / 2, position.top - bounds.top, "small");
-        rollTeaBag();
+        rollTeaBag(position.left - bounds.left + position.width / 2, position.top - bounds.top + position.height / 2);
       }
       VS().sound?.("croak");
       kEvent(["fly"]);
@@ -1065,14 +1237,15 @@ function startClicker(host, textEl, lockedStorage) {
     last = t;
     const got = rate() * dt;
     S.flies += got; S.total += got;
+    tendPot((state) => tendNursery(state, Date.now()));
     if (t >= vibeUntil) vibe = Math.max(0, vibe - 0.15 * dt);
     const finished = finishProject(S, D, Date.now());
     if (finished) {
-      speak(`${T.done} · ${builds.find((b) => b.id === finished).name}`); VS().sound?.("splash"); kEvent(["tea"]); save();
+      news(`${T.done} · ${builds.find((b) => b.id === finished).name}`); VS().sound?.("splash"); kEvent(["tea"]); save();
     }
     if (S.activities.compileEnd && Date.now() >= S.activities.compileEnd) {
       S.activities.compileEnd = 0; S.compiles = (S.compiles || 0) + 1;
-      reward(compileReward(), V.compileSay); kEvent(["tea"]); save();
+      reward(compileReward()); news(V.compileSay); kEvent(["tea"]); save();
     }
     if (!calm && !survivorsActive) {
       environmentTime += dt;
@@ -1083,7 +1256,7 @@ function startClicker(host, textEl, lockedStorage) {
     const r = rankOf(S.total);
     if (r > S.rank) {
       S.rank = r;
-      speak(fill(T.rankUp, { r: (T.ranks || [])[r] || "" }));
+      news(fill(T.rankUp, { r: (T.ranks || [])[r] || "" }));
       VS().sound?.("croak");
       kEvent(["jump"]);
       rankBox.classList.remove("up"); void rankBox.offsetWidth; rankBox.classList.add("up");
@@ -1118,11 +1291,76 @@ function startClicker(host, textEl, lockedStorage) {
       hiddenAt = Date.now(); save();
     }
     else {
-      if (hiddenAt) reward(awayIncome(hiddenAt, Date.now()));
+      if (hiddenAt) catchHidden();
       hiddenAt = 0; last = now();
+      if (awayWorthACard(hiddenSeconds, hiddenGain)) showCard({ seconds: hiddenSeconds, got: hiddenGain, walk: false, trip: null });
+      hiddenGain = 0; hiddenSeconds = 0;
       tick(); drawFlies(); save();
     }
   });
+  // ---------- the card on coming back: what the swamp and the 3D day brought; it stays until closed ----------
+  let cardData = null;
+  const renderCard = () => {
+    const { seconds, got, walk, trip } = cardData;
+    cardTitle.textContent = trip || walk ? U.card.trip : U.card.away;
+    cardBody.replaceChildren();
+    if (got >= 1) {
+      const line = document.createElement("p");
+      line.textContent = counted(walk ? U.walkAway : U.card.worked, got, { time: durationText(seconds, U.card) });
+      cardBody.append(line);
+    }
+    if (!trip) return;
+    const rows = ["amber", "wood", "resin", "flies"].filter((key) => trip[key] > 0).map((key) => [key, U.card[key], `+${fmt(trip[key])}`]);
+    if (trip.ended) rows.push(["result", U.card.result, fill(U.trips.bestValue, { t: trip.trophies, k: trip.kills })]);
+    const list = document.createElement("dl");
+    for (const [key, name, value] of rows) {
+      const row = document.createElement("div"), term = document.createElement("dt"), detail = document.createElement("dd");
+      if (["amber", "wood", "resin"].includes(key)) {
+        const icon = document.createElement("img");
+        icon.src = `/brand/swamp/goods/${key}.webp`; icon.alt = ""; icon.draggable = false;
+        term.append(icon);
+      }
+      term.append(name);
+      detail.className = "num"; detail.textContent = value;
+      row.append(term, detail);
+      list.append(row);
+    }
+    cardBody.append(list);
+  };
+  const showCard = (data) => {
+    cardData = cardData ? { seconds: cardData.seconds + data.seconds, got: cardData.got + data.got, walk: cardData.walk || data.walk, trip: data.trip || cardData.trip, tripKey: data.tripKey || cardData.tripKey } : data;
+    card.hidden = false;
+    renderCard();
+  };
+  const closeCard = () => { cardData = null; card.hidden = true; };
+  $(".sw-card-close").addEventListener("click", (event) => {
+    if (cardData?.tripKey) { S.tripSeen = cardData.tripKey; save(); }
+    closeCard();
+    // closed from the keyboard: stay in this part of the page
+    if (!event.detail) tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.focus({ preventScroll: true });
+  });
+
+  // ---------- projects: the order on the list and the fold of finished ones ----------
+  const buildList = $(".sw-builds"), doneFold = $(".sw-done-fold"), doneRow = $(".sw-done-row"), doneList = $(".sw-builds-done");
+  const buildRows = new Map(builds.map((b, i) => [b.id, buildBtns[i].parentElement]));
+  let buildSignature = "";
+  function sortBuilds() {
+    const { open, done } = buildOrder(builds, S);
+    setText(doneRow, fill(U.doneRow, { n: done.length }));
+    const signature = `${open.join()}|${done.join()}`;
+    if (signature === buildSignature) return;
+    buildSignature = signature;
+    const focused = buildList.contains(document.activeElement) ? document.activeElement : null;
+    for (const id of open) buildList.insertBefore(buildRows.get(id), doneFold);
+    for (const id of done) doneList.append(buildRows.get(id));
+    doneFold.hidden = !done.length;
+    focused?.focus({ preventScroll: true });
+  }
+  doneRow.addEventListener("click", () => {
+    doneList.hidden = !doneList.hidden;
+    doneRow.setAttribute("aria-expanded", String(!doneList.hidden));
+  });
+
   const commit = (next) => {
     if (!writeOwner || !lockedStorage) throw new Error("expedition-storage");
     if (next === S) return;
@@ -1152,7 +1390,6 @@ function startClicker(host, textEl, lockedStorage) {
   // ---------- through the door to the 3D swamp and back ----------
   // Klyop walks to the door, turns his back, gets smaller, the scene goes dark, then the 3D page opens. The 3D page
   // takes the "out" cue and starts at the threshold; coming back it leaves an "in" cue and Klyop walks in here.
-  const exitLink = document.querySelector(".sw-walk-link");
   let leaving = false;
   const stopFrames = () => { cancelAnimationFrame(K.raf); K.raf = 0; K.seq = null; K.events.length = 0; };
   const leave = (target) => {
@@ -1184,6 +1421,10 @@ function startClicker(host, textEl, lockedStorage) {
     exitLink.addEventListener("pointerenter", prefetch, { once: true });
     exitLink.addEventListener("touchstart", prefetch, { once: true, passive: true });
     exitLink.addEventListener("focus", prefetch, { once: true });
+    const goOut = () => leave(new URL(exitLink.href, location.href));
+    exitDoor.addEventListener("click", goOut);
+    exitAction.addEventListener("click", goOut);
+    for (const way of [exitDoor, exitAction]) way.addEventListener("pointerdown", prefetch, { once: true });
   }
   // back from the 3D swamp (or the page restored from history after leaving): Klyop comes in through the door
   addEventListener("pageshow", () => {
@@ -1191,7 +1432,7 @@ function startClicker(host, textEl, lockedStorage) {
     leaving = false; btn.disabled = false; delete world.dataset.threshold;
     if (A && !K.raf && !calm) K.raf = requestAnimationFrame(kTick);
   });
-  if (takeThreshold("in") && !calm) {
+  if (cameIn && !calm) {
     world.dataset.threshold = "in";
     requestAnimationFrame(() => requestAnimationFrame(() => {
       world.dataset.threshold = "back";
@@ -1203,10 +1444,12 @@ function startClicker(host, textEl, lockedStorage) {
   document.addEventListener("vibeswamp:radio", render);
   // event badges that can be seen on opening: a night visit, a trophy brought back from the 3D swamp
   if (new Date().getHours() < 5) grantNow("night");
-  try { if (JSON.parse(localStorage.getItem("vibeswamp-first-landing-v1") || "null")?.trophy === true) grantNow("trophy"); } catch {}
-  if (note) speak(note);
+  if (earnedTrophy(S, materialsOf(S).amber)) grantNow("trophy");
+  else try { if (JSON.parse(localStorage.getItem("vibeswamp-first-landing-v1") || "null")?.trophy === true) grantNow("trophy"); } catch {}
+  if (returned) showCard(returned);
+  if (note) news(note);
   // a new player hears once how flies work (the hint list of the old layout is gone)
-  else if (S.caught < 3) setTimeout(() => { if (S.caught < 3) speak(U.catchHint); }, 6000);
+  else if (S.caught < 3) setTimeout(() => { if (S.caught < 3) speech.chatter(U.catchHint); }, 6000);
   drawHouses(); drawFlies(); render(); save();
   document.dispatchEvent(new Event("vibeswamp:clicker-ready"));
   return true;

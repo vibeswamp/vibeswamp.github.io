@@ -15,10 +15,35 @@ const FOLLOW_RATE = 2.1;
 const PITCH_RETURN = 1.3;
 const CENTER_RATE = 13;
 const DEADZONE = 0.10;
+// A press on the view that barely moves and lifts at once is a hit: any mouse click, or a tap on the right half of a
+// touch screen. Anything longer or wider turns the camera, as before. `x` is measured from the left edge of the view.
+export const isTapHit = ({ mouse, ms, far, x, width }) => mouse ? ms < 350 && far < 5 : ms < 180 && far < 10 && x >= width / 2;
+// The roll button rolls on the press; a quick flick off it turns that roll toward the flick (the spare control of
+// docs/design/world-map.md: a flick on the view itself could not be told from a quick turn of the camera).
+export const SWIPE = { ms: 180, travel: 18 };
+export const isRollFlick = ({ ms, travel }) => ms < SWIPE.ms && travel > SWIPE.travel;
+// The world direction of a flick (screen right, screen down) seen by a camera turned by `yaw`; same frame as the stick.
+export const swipeYaw = (dx, dy, yaw) => Math.atan2(dx * Math.cos(yaw) + dy * Math.sin(yaw),
+  dy * Math.cos(yaw) - dx * Math.sin(yaw));
+// The lightest push of the stick is a quarter of the run (about 0.9 m/s), so the walk clip never all but freezes.
+const SLOWEST = 0.25;
+export const stickStrength = magnitude => magnitude > DEADZONE
+  ? SLOWEST + (1 - SLOWEST) * Math.min(1, (magnitude - DEADZONE) / (1 - DEADZONE)) : 0;
 const ACTIONS = { Space: "jump", TouchJump: "jump", KeyE: "interact", Enter: "interact", KeyF: "attack", KeyQ: "dodge",
   KeyI: "inventory", KeyG: "focus" };
 // With a target held the camera turns to look past Klyop at it, on phones and computers alike.
 const FOCUS_RATE = 4.2;
+
+// Camera numbers for main.mjs, kept here so they can be tested without a browser.
+export const damp = (value, goal, rate, dt) => value + (goal - value) * -Math.expm1(-rate * dt);
+
+// The boom for this frame. `clear` is the room up to the first thing on the line, `wall` up to the first thing that must
+// never come between (ground, walls, thick trunks). Out gently and in fast: thin posts ease the camera, walls clamp it.
+export function followBoom(boom, clear, wall, dt) {
+  if (clear >= boom) return damp(boom, clear, 12, dt);
+  if (clear < 1) return clear;
+  return Math.min(wall, damp(boom, clear, 20, dt));
+}
 
 export function createControls(canvas, { stick, jump, interact, attack, dodge, inventory, focus }, onReset, onCenter,
   touchLayout) {
@@ -31,6 +56,10 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
   const restingPitch = () => touchLayout.matches ? TOUCH_PITCH : START_PITCH;
   const camera = { yaw: 0, pitch: restingPitch() };
   let sinceSwipe = Infinity, centerYaw = null;
+  function turnBy(dx, dy) {
+    camera.yaw -= dx * 0.006;
+    camera.pitch = clamp(camera.pitch + dy * 0.005, 0.10, 0.94);
+  }
 
   function clearStick() {
     touch = null;
@@ -95,26 +124,47 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
     });
   }
 
+  let flick = null;
+  dodge?.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" || event.button !== 0) return;
+    flick = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+    dodge.setPointerCapture(event.pointerId);
+  });
+  dodge?.addEventListener("pointermove", event => {
+    if (flick?.id !== event.pointerId) return;
+    const dx = event.clientX - flick.x, dy = event.clientY - flick.y;
+    if (!isRollFlick({ ms: event.timeStamp - flick.time, travel: Math.hypot(dx, dy) })) return;
+    queue.push({ time: event.timeStamp, action: "aim", yaw: swipeYaw(dx, dy, camera.yaw) });
+    flick = null;
+  });
+  for (const name of ["pointerup", "pointercancel"]) dodge?.addEventListener(name, () => { flick = null; });
+
   canvas.addEventListener("pointerdown", (event) => {
     if (drag || (event.pointerType === "mouse" && event.button !== 0)) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, far: 0,
+      startX: event.clientX, startY: event.clientY, startTime: event.timeStamp };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
     if (drag?.id !== event.pointerId) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    drag.far = Math.max(drag.far, Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY));
     if (dx || dy) {
       centerYaw = null;
       drag.moved = true;
-      camera.yaw -= dx * 0.006;
-      camera.pitch = clamp(camera.pitch + dy * 0.005, 0.10, 0.94);
+      turnBy(dx, dy);
     }
     drag.x = event.clientX;
     drag.y = event.clientY;
   });
   function endCameraDrag(event) {
     if (drag?.id !== event.pointerId) return;
-    if (drag.moved) sinceSwipe = 0;
+    const bounds = canvas.getBoundingClientRect();
+    const press = { mouse: event.pointerType === "mouse", ms: event.timeStamp - drag.startTime,
+      x: drag.startX - bounds.left, width: bounds.width };
+    if (event.type === "pointerup" && isTapHit({ ...press, far: drag.far })) {
+      queue.push({ time: event.timeStamp, action: "attack" });
+    } else if (drag.moved) sinceSwipe = 0;
     drag = null;
   }
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -155,10 +205,6 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
   }
 
   function center(heading) {
-    if (!touchLayout.matches) {
-      camera.yaw = heading + Math.PI;
-      return;
-    }
     centerYaw = heading + Math.PI;
     sinceSwipe = Infinity;
   }
@@ -176,7 +222,6 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
       camera.pitch += (restingPitch() - camera.pitch) * -Math.expm1(-3 * dt);
       return;
     }
-    if (!touchLayout.matches) return;
     if (centerYaw !== null) {
       const weight = -Math.expm1(-CENTER_RATE * dt);
       const delta = centerYaw - camera.yaw;
@@ -191,7 +236,8 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
       }
       return;
     }
-    if (drag) return;
+    // Only phones ease back behind Klyop by themselves; with a mouse the view stays where it was put.
+    if (!touchLayout.matches || drag) return;
     sinceSwipe += dt;
     const magnitude = Math.hypot(currentX, currentZ);
     if (sinceSwipe < (magnitude > DEADZONE ? FOLLOW_AFTER_MOVE : FOLLOW_AFTER_IDLE)) return;
@@ -218,7 +264,14 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
       const actions = { jump: false, interact: false, attack: false, dodge: false, inventory: false, focus: false };
       while (queue.length && queue[0].time <= time + 1e-5) {
         const event = queue.shift();
-        if (event.action) actions[event.action] = true;
+        if (event.action) {
+          actions[event.action] = true;
+          // A flick off the roll button carries its own direction; a plain press and Q follow the stick.
+          if (event.action === "aim") {
+            actions.aimYaw = event.yaw;
+            if (actions.dodge) actions.dodgeYaw = event.yaw;
+          }
+        }
         else if (event.code) {
           if (event.pressed) {
             const action = ACTIONS[event.code];
@@ -239,7 +292,7 @@ export function createControls(canvas, { stick, jump, interact, attack, dodge, i
       const down = code => keys.has(code) || tapped.has(code);
       const held = (a, b) => Number(down(a) || down(b));
       const magnitude = Math.hypot(currentX, currentZ);
-      const analog = magnitude > DEADZONE ? (magnitude - DEADZONE) / ((1 - DEADZONE) * magnitude) : 0;
+      const analog = magnitude > DEADZONE ? stickStrength(magnitude) / magnitude : 0;
       const x = currentX * analog + held("KeyD", "ArrowRight") - held("KeyA", "ArrowLeft");
       const z = currentZ * analog + held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp");
       const length = Math.max(1, Math.hypot(x, z));

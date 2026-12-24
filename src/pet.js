@@ -18,6 +18,7 @@
   const flip = stage.querySelector(".pet-flip");
   const bubble = stage.querySelector(".pet-say");
   const floor = stage.querySelector(".pet-floor");
+  floor.append(bubble);   // out of the moving body, so the line stays inside the floor wherever he stands
 
   const OUTFITS = ["", "rimworld", "miner", "night-shift", "welder", "chemist", "climber", "lantern", "streamer"];
   let A = null;   // the frame manifest, once loaded
@@ -58,10 +59,11 @@
     body.className = "pet-body" + (cls ? " " + cls : "");
   };
   // a single picture: once frames are in, it is shrunk to the frames' framing so Klyop keeps his size
-  const showPic = (src, cls = "") => { seq = null; show(src, (A ? "pic " : "") + cls); };
+  const showPic = (src, cls = "") => { seq = null; show(src, (A ? "pic " : "") + cls); place(); };
   const say = (text, ms = 2600) => {
     if (!text) return;
     bubble.textContent = text;
+    placeSay();
     bubble.classList.add("on");
     clearTimeout(sayTimer);
     sayTimer = setTimeout(() => bubble.classList.remove("on"), ms);
@@ -69,10 +71,18 @@
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   // a frame is mostly empty canvas around him: he is placed by his body width, so he has room to walk on a narrow stage
   const coreW = () => ((img.getAttribute("src") || "").startsWith(ANIM) ? body.offsetHeight * 0.45 : body.offsetWidth);
+  let at = 0;   // where the body's left edge stands on the floor, px
+  // the line follows him, at least 8 px inside the floor
+  const placeSay = () => {
+    const half = bubble.offsetWidth / 2 + 8;
+    bubble.style.left = `${Math.round(Math.max(half, Math.min(floor.clientWidth - half, at + body.offsetWidth / 2)))}px`;
+  };
   const place = () => {
     const w = floor.clientWidth, bw = body.offsetWidth, core = Math.min(w, coreW());
-    body.style.transform = `translateX(${Math.round(core / 2 + (w - core) * x - bw / 2)}px)`;
+    at = Math.round(core / 2 + (w - core) * x - bw / 2);
+    body.style.transform = `translateX(${at}px)`;
     flip.style.transform = dir < 0 ? "scaleX(-1)" : "";
+    placeSay();
   };
 
   // ---------- frame sequences ----------
@@ -121,8 +131,17 @@
     showPic(src, cls);
     say(text);
   };
+  // In an outfit there are no frames for it: the outfit picture stays on and he hops or wiggles (CSS) with the same line.
+  const DRESSED = { tea: ["waddle", 2200], fly: ["hop", 1300], wave: ["waddle", 1500], laugh: ["waddle", 1500], jump: ["hop", 900], sleep: ["hop", 900] };
+  const dressed = (action, text) => {
+    const [cls, ms] = DRESSED[action];
+    body.className = "pet-body";
+    void img.offsetWidth;   // so the same move starts over on the next tap
+    act(standing(), ms, text, cls);
+  };
   // an action played as frames, then back to standing; the single pose when there are no frames
   const actSeq = (action, opts, text, fallback) => {
+    if (OUTFITS[outfit]) return dressed(action, text);
     if (!A || !A[action]) return fallback();
     mode = "act";
     until = Infinity;
@@ -141,6 +160,12 @@
   };
 
   const fallAsleep = () => {
+    if (OUTFITS[outfit]) {   // he dozes off in what he is wearing
+      mode = "sleep";
+      showPic(standing(), "sleepy");
+      say("z z z", 4000);
+      return;
+    }
     if (A && A.sleep) {
       actSeq("sleep", { order: A.sleep.down || [0, 1], then: () => {
         mode = "sleep";
@@ -166,13 +191,13 @@
     if (mode === "sleep") return;
     if (mode === "act" && now > until) backToIdle();
     if (mode === "idle") {
-      if (radio && !calm) { mode = "dance"; play("dance", { loop: true, cls: "dancing" }); }
+      if (radio && !calm) { mode = "dance"; if (OUTFITS[outfit]) showPic(standing(), "dance"); else play("dance", { loop: true, cls: "dancing" }); }
       else if (now - touched > 25000) fallAsleep();
       else if (now - idleSince > 3500 && Math.random() < 0.004) startWalk();
     }
     if (mode === "dance") {
       if (!radio) { backToIdle(); return; }
-      if (!seq && now - walkTimer > 420) { walkTimer = now; frame ^= 1; show(frame ? S("vibe") : S("beat"), "dance"); }
+      if (!seq && !OUTFITS[outfit] && now - walkTimer > 420) { walkTimer = now; frame ^= 1; show(frame ? S("vibe") : S("beat"), "dance"); }
     }
     if (mode === "walk") {
       if (now > until || (dir < 0 && x <= 0.02) || (dir > 0 && x >= 0.98)) { backToIdle(); place(); return; }
@@ -227,7 +252,7 @@
     if (!text) return;
     touch();
     wake();
-    if (A) { backToIdle(); say(text); }
+    if (A || OUTFITS[outfit]) { backToIdle(); say(text); }
     else { act(S("shocked"), 400); setTimeout(() => act(standing(), 2600, text), 400); }
     try {
       const u = new SpeechSynthesisUtterance(text);
@@ -239,6 +264,7 @@
   });
 
   addEventListener("resize", place);
+  img.addEventListener("load", place);   // each picture has its own width
   show(standing());
   place();
   // once the frames are known he starts blinking (unless something already started)

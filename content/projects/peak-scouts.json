@@ -21,48 +21,48 @@
     }
   ],
   "summary": {
-    "en": "Three mods that share one scout passport: an item journal that fills in as you find things, paper-doll gear made from vanilla cosmetics, and badges that start as rumours.",
-    "uk": "Три моди зі спільним паспортом скаута: журнал предметів, що заповнюється знахідками, спорядження на ляльці з ванільної косметики і значки, які спершу ходять чутками.",
-    "ru": "Три мода с общим паспортом скаута: журнал предметов, который заполняется находками, снаряжение на кукле из ванильной косметики и значки, которые сначала ходят слухами."
+    "en": "Three PEAK mods: a journal of the items you come across, gear with a benefit and a cost, and slow progression for your scout. Each works on its own, and together they share one passport window.",
+    "uk": "Три моди для PEAK: щоденник знайдених предметів, спорядження з плюсами й мінусами та повільний розвиток скаута. Кожен працює окремо, а разом вони відкриваються в одному вікні паспорта.",
+    "ru": "Три мода для PEAK: дневник найденных предметов, снаряжение с плюсами и минусами и долгая прокачка скаута. Каждый работает отдельно, а вместе они открываются в одном окне паспорта."
   },
   "details": {
     "en": [
-      "Scout Compendium keeps an item journal right in the game. Cards open up as you see, hold, witness and use items, and the progress is saved. Only you need it, other players do not.",
-      "Scout Outfitter dresses your scout on a paper doll using only the game's own cosmetics: six slots, five sets, a wardrobe at the campfire and trading with the G key. Everyone in the lobby needs it.",
-      "Scout Merits gives badges that start as rumours before they become known and earned. Titles show over names, and the lobby shares three scout assignments per run.",
-      "All three open in one shared passport window.",
-      "In December every Outfitter item got an effect and a small drawback, and a full set gives a bonus. Compendium opens with the P key, and Merits shows a report after the run."
+      "Scout Compendium keeps a journal of items. They start as silhouettes and fill in as you see them, hold them, use them or watch a teammate use them. Only you need the mod, but if a teammate does not have it, watching them counts only when the item gets used up.",
+      "Scout Outfitter adds gear: six slots, 32 pieces and five sets, and every piece gives you something and takes something away. You find pieces at campfires and in luggage and keep them until the run ends. The G key opens a trade with another player. Some pieces also change how your scout looks, with the game's own hats and outfits, but only you can see it. In co-op, the host and everyone who wants gear need the mod. To trade, every player in the lobby needs it.",
+      "Scout Merits adds long-term progression: six attributes grow from what you do on the mountain and unlock perks, abilities and titles. Some badges start as rumours, and each run has three scout assignments. Progress carries over between runs. Anyone who wants their scout to progress needs to install it.",
+      "The mods are in Russian or English, depending on the game's language. Players on consoles can't use these mods, even with crossplay."
     ],
     "uk": [
-      "Scout Compendium веде журнал предметів просто в грі. Картки відкриваються, коли ви бачите, тримаєте, спостерігаєте й використовуєте предмети, і прогрес зберігається. Потрібен лише вам, іншим гравцям ні.",
-      "Scout Outfitter одягає скаута на ляльці лише з косметики самої гри: шість слотів, п'ять комплектів, шафа біля багаття й обмін на клавішу G. Потрібен усім у лобі.",
-      "Scout Merits дає значки, які спершу ходять чутками, а потім стають відомими й заробленими. Над іменами з'являються звання, а лобі ділить на забіг три скаутські завдання.",
-      "Усі три відкриваються в одному спільному вікні паспорта.",
-      "У грудні речі Outfitter отримали дію й невеликий мінус, а повний комплект дає бонус. Compendium відкривається на клавішу P, а Merits показує підсумки забігу."
+      "Scout Compendium веде щоденник предметів. Спершу замість них видно лише силуети, а записи відкриваються, коли ви бачите предмет, берете його в руки, використовуєте або дивитеся, як це робить напарник. Мод потрібен лише вам, але якщо в напарника його немає, побачене зараховується тільки тоді, коли предмет витрачено повністю.",
+      "Scout Outfitter додає спорядження: шість слотів, 32 речі та п'ять комплектів, і кожна річ щось дає та щось забирає. Речі можна знайти біля багать і в багажі, і вони залишаються лише до кінця забігу. Клавіша G відкриває обмін з іншим гравцем. Деякі речі змінюють ще й вигляд скаута за допомогою одягу й аксесуарів із самої гри, але це видно лише вам. У спільній грі мод потрібен хосту й усім, хто хоче спорядження, а щоб обмінюватися, він потрібен кожному гравцеві в лобі.",
+      "Scout Merits додає довготривалий розвиток скаута: шість характеристик ростуть від того, що ви робите на горі, і відкривають перки, здібності та титули. Про деякі значки спершу є лише чутки, а на кожен забіг є три скаутські завдання. Прогрес зберігається між забігами. Мод ставить кожен, хто хоче розвивати свого скаута.",
+      "Моди працюють російською або англійською, залежно від мови гри. Гравці на консолях не можуть користуватися цими модами, навіть із кросплеєм."
     ],
     "ru": [
-      "Scout Compendium ведёт журнал предметов прямо в игре. Карточки открываются, когда вы видите, держите, наблюдаете и используете предметы, и прогресс сохраняется. Нужен только вам, другим игрокам нет.",
-      "Scout Outfitter одевает скаута на кукле только из косметики самой игры: шесть слотов, пять комплектов, шкаф у костра и обмен на клавишу G. Нужен всем в лобби.",
-      "Scout Merits даёт значки, которые сначала ходят слухами, а потом становятся известными и заработанными. Над именами появляются звания, а лобби делит на забег три скаутских задания.",
-      "Все три открываются в одном общем окне паспорта.",
-      "В декабре вещи Outfitter получили действие и небольшой минус, а полный комплект даёт бонус. Compendium открывается на клавишу P, а Merits показывает итоги забега."
+      "Scout Compendium ведёт дневник предметов. Сначала вместо них видны только силуэты, а записи открываются, когда вы видите предмет, берёте его в руки, используете или смотрите, как это делает напарник. Мод нужен только вам, но если у напарника его нет, увиденное засчитывается, только когда предмет израсходован до конца.",
+      "Scout Outfitter добавляет снаряжение: шесть слотов, 32 вещи и пять комплектов, и каждая вещь что-то даёт и что-то отнимает. Вещи можно найти у костров и в багаже, и остаются они только до конца забега. Клавиша G открывает обмен с другим игроком. Некоторые вещи меняют ещё и внешность скаута с помощью нарядов и аксессуаров из самой игры, но это видите только вы. В совместной игре мод нужен хосту и всем, кто хочет снаряжение, а чтобы меняться, он нужен каждому игроку в лобби.",
+      "Scout Merits добавляет долгую прокачку: шесть характеристик растут от того, что вы делаете на горе, и открывают перки, способности и титулы. Про некоторые знаки сначала ходят только слухи, а на каждый забег есть три скаутских задания. Прогресс сохраняется между забегами. Мод ставит каждый, кто хочет прокачку.",
+      "Моды работают на русском или английском, в зависимости от языка игры. Игроки на консолях не могут пользоваться этими модами, даже с кроссплеем."
     ]
   },
   "plans": {
     "en": [
-      "Compendium 0.2.0, Outfitter 0.2.0 and Merits 0.3.0 are built. They still need an update for PEAK 3.2.0 and a check in the game.",
-      "Before release: play Outfitter with friends in a real co-op lobby and check that every cosmetic and the boots look right.",
-      "Then: release on Thunderstore. There is no date yet."
+      "Not released yet, so there is nothing to download.",
+      "The mods are built, but nobody has played a full run with them yet.",
+      "Before release: update them for PEAK 3.2.0 and play them solo and with friends.",
+      "Then Thunderstore. There is no date yet."
     ],
     "uk": [
-      "Готові Compendium 0.2.0, Outfitter 0.2.0 і Merits 0.3.0. Їх ще треба оновити під PEAK 3.2.0 і перевірити в грі.",
-      "Перед виходом: зіграти з Outfitter з друзями в справжньому кооперативному лобі й перевірити, що вся косметика й чоботи виглядають правильно.",
-      "Потім вихід на Thunderstore. Дати поки немає."
+      "Моди ще не вийшли, тож завантажувати поки нема чого.",
+      "Вони вже зроблені, але повний забіг із ними ще ніхто не проходив.",
+      "Перед виходом: підігнати під PEAK 3.2.0 і зіграти самому та з друзями.",
+      "Потім Thunderstore. Дати поки немає."
     ],
     "ru": [
-      "Готовы Compendium 0.2.0, Outfitter 0.2.0 и Merits 0.3.0. Их ещё надо обновить под PEAK 3.2.0 и проверить в игре.",
-      "Перед выходом: сыграть с Outfitter с друзьями в настоящем кооперативном лобби и проверить, что вся косметика и ботинки выглядят правильно.",
-      "Потом выход на Thunderstore. Даты пока нет."
+      "Моды ещё не вышли, скачать пока нечего.",
+      "Они уже сделаны, но целый забег с ними ещё никто не проходил.",
+      "Перед выходом: подогнать под PEAK 3.2.0 и сыграть в одиночку и с друзьями.",
+      "Потом Thunderstore. Даты пока нет."
     ]
   }
 }

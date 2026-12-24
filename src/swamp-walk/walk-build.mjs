@@ -71,8 +71,9 @@ export function walkLoadingAssets(walk, publicRoot, warn = console.warn) {
 const FIRST_LANDING = JSON.parse(readFileSync(fileURLToPath(new URL("../../content/first-landing.json", import.meta.url)), "utf8"));
 
 export function walkPageHtml({ lang, w: walk, esc, backUrl, styles, script }) {
-  const w = { ...walk, expedition: FIRST_LANDING[lang] ?? FIRST_LANDING.en };
-  const day = w.expedition;
+  const day = FIRST_LANDING[lang] ?? FIRST_LANDING.en;
+  // The corner counter says what it counts: main.mjs writes it as "<progress> 1 / 3".
+  const w = { ...walk, expedition: day, progress: day.progress ?? walk.progress };
   return `<!doctype html>
 <html lang="${lang}">
 <head>

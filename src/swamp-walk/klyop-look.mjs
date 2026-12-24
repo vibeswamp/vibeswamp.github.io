@@ -18,6 +18,10 @@ export const HATS = Object.freeze([
   { id: "cap", swatch: "#33465a" },
   { id: "beanie", swatch: "#b95c39" },
   { id: "band", swatch: "#cf8e41" },
+  // earned by the clicker rank (engine.mjs rankOf); an older page reads these indexes as no hat
+  { id: "torch", swatch: "#ffc766", rank: 3 },
+  { id: "goggles", swatch: "#7fd6a0", rank: 5 },
+  { id: "lamplighter", swatch: "#5a577f", rank: 7 },
 ]);
 
 export const GEARS = Object.freeze([
@@ -48,6 +52,12 @@ export function normalizeLook(raw) {
     gear: clampIndex(raw?.gear, GEARS),
     skin: clampIndex(raw?.skin, SKINS),
   };
+}
+
+// What Klyop may wear at this rank: a hat above it comes off, the free ones always stay.
+export function wornLook(look, rank = 0) {
+  const clean = normalizeLook(look);
+  return (HATS[clean.hat].rank ?? 0) > rank ? { ...clean, hat: 0 } : clean;
 }
 
 export function encodeLook(look) {
@@ -85,6 +95,15 @@ export function buildHatGroup(T, hatIndex) {
   group.name = "Klyop_CustomHat";
   const mat = (color, roughness = 0.88, metalness = 0.05) =>
     new T.MeshStandardMaterial({ color, roughness, metalness });
+
+  // A flat strap round the hair: an oval, wider than deep, taller than it is thick.
+  const strapRound = (material, y, wide, deep, tilt) => {
+    const band = new T.Mesh(new T.TorusGeometry(wide, 0.016, 8, 32), material);
+    band.scale.set(1, deep / wide, 2);
+    band.rotation.x = Math.PI / 2 - tilt;
+    band.position.set(0, y, 0.006);
+    return band;
+  };
 
   if (hatIndex === 1) {
     // Olive fisherman's bucket hat sitting neatly over his tousled hair crown.
@@ -148,6 +167,55 @@ export function buildHatGroup(T, hatIndex) {
     tailR.rotation.set(0.32, 0, 0.26);
     group.add(band, knot, tailL, tailR);
     group.position.y = 0.028;
+  } else if (hatIndex === 5) {
+    // Night shift: a head torch on a dark strap, its glass lit.
+    const strap = mat(0x3f4852, 0.9);
+    const band = strapRound(strap, 0.2, 0.224, 0.198, 0.25);
+    // over the crown, front to back: what tells a head torch from a ring
+    const over = new T.Mesh(new T.TorusGeometry(0.2, 0.015, 8, 24, Math.PI), strap);
+    over.rotation.y = Math.PI / 2;
+    over.scale.set(1.06, 0.9, 2);
+    over.position.set(0, 0.2, 0.006);
+    const housing = new T.Mesh(new T.CylinderGeometry(0.058, 0.064, 0.056, 14), mat(0xb9923f, 0.4, 0.6));
+    housing.rotation.x = Math.PI / 2;
+    housing.position.set(0, 0.255, 0.228);
+    const glass = new T.Mesh(new T.CircleGeometry(0.045, 16),
+      new T.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffc766, emissiveIntensity: 1.1 }));
+    glass.position.set(0, 0.255, 0.258);
+    const pack = new T.Mesh(new T.BoxGeometry(0.09, 0.055, 0.04), strap);
+    pack.position.set(0, 0.165, -0.214);
+    group.add(band, over, housing, glass, pack);
+  } else if (hatIndex === 6) {
+    // Chemist: goggles pushed up over the forehead, green glass in brass rims.
+    const brass = mat(0xc29a52, 0.35, 0.65);
+    const glass = new T.MeshStandardMaterial({ color: 0x7fd6a0, emissive: 0x1f6a48, emissiveIntensity: 0.6, roughness: 0.2 });
+    group.add(strapRound(mat(0x6b3f26, 0.92), 0.212, 0.222, 0.198, 0.3));
+    for (const side of [-1, 1]) {
+      const rim = new T.Mesh(new T.TorusGeometry(0.047, 0.013, 8, 18), brass);
+      rim.position.set(side * 0.064, 0.282, 0.228);
+      rim.rotation.set(-0.16, side * 0.3, 0);
+      const lens = new T.Mesh(new T.CircleGeometry(0.041, 18), glass);
+      lens.position.copy(rim.position);
+      lens.rotation.copy(rim.rotation);
+      group.add(rim, lens);
+    }
+  } else if (hatIndex === 7) {
+    // Lamplighter: a tall dusk-blue hat with a wide brim, an amber band and one ember hung off the edge.
+    const felt = mat(0x383660, 0.95);
+    const brim = new T.Mesh(new T.CylinderGeometry(0.29, 0.305, 0.018, 24), felt);
+    brim.position.set(0, 0.245, -0.005);
+    const crown = new T.Mesh(new T.CylinderGeometry(0.11, 0.25, 0.2, 18), felt);
+    crown.position.set(0, 0.354, -0.012);
+    const ribbon = new T.Mesh(new T.CylinderGeometry(0.229, 0.252, 0.048, 18), mat(0xd8933f, 0.6));
+    ribbon.position.set(0, 0.283, -0.008);
+    const cord = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.08, 6), felt);
+    cord.position.set(0.28, 0.2, 0.06);
+    const ember = new T.Mesh(new T.SphereGeometry(0.032, 10, 8),
+      new T.MeshStandardMaterial({ color: 0xffd596, emissive: 0xffa53d, emissiveIntensity: 1.2 }));
+    ember.position.set(0.28, 0.145, 0.06);
+    group.add(brim, crown, ribbon, cord, ember);
+    group.position.y = 0.045;
+    group.rotation.x = -0.08;
   }
   return group;
 }

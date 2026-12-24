@@ -31,6 +31,7 @@ const petScript = sourceAssetUrl("pet.js");
 // The clicker (its own chat): every module is versioned so a cached copy cannot mix an old engine with a new save.
 const swampEngine = sourceAssetUrl("swamp/engine.mjs");
 const swampSave = moduleUrl("swamp/save.mjs", { "./engine.mjs": swampEngine });
+const swampNursery = moduleUrl("swamp/nursery.mjs", { "./engine.mjs": swampEngine });
 const clickerScript = moduleUrl("swamp.js", {
   "./swamp/engine.mjs": swampEngine,
   "./swamp/save.mjs": swampSave,
@@ -39,6 +40,9 @@ const clickerScript = moduleUrl("swamp.js", {
   "./swamp/expedition-3d-save.mjs": moduleUrl("swamp/expedition-3d-save.mjs", { "./engine.mjs": swampEngine, "./save.mjs": swampSave }),
   "./swamp/threshold.mjs": sourceAssetUrl("swamp/threshold.mjs"),
   "./swamp/backdrop-gl.mjs": sourceAssetUrl("swamp/backdrop-gl.mjs"),
+  "./swamp/ui-logic.mjs": sourceAssetUrl("swamp/ui-logic.mjs"),
+  "./swamp/nursery.mjs": swampNursery,
+  "./swamp/pot-view.mjs": sourceAssetUrl("swamp/pot-view.mjs"),
 });
 const clickerStyles = sourceAssetUrl("swamp.css");
 const strollScript = sourceAssetUrl("klyop-stroll.mjs");
@@ -46,7 +50,8 @@ const strollScript = sourceAssetUrl("klyop-stroll.mjs");
 const walk3d = await import("./src/swamp-walk/walk-build.mjs");
 const walkScript = walk3d.versionWalkModules(join(root, "src"), (name, source) => emittedModules.set(name, source))(
   "swamp-walk/walk-entry.mjs");
-const walkStyles = [sourceAssetUrl("swamp-walk/style.css"), sourceAssetUrl("swamp-walk/walk-hud.css")];
+const walkStyles = [sourceAssetUrl("swamp-walk/style.css"), sourceAssetUrl("swamp-walk/walk-hud.css"),
+  sourceAssetUrl("swamp-walk/swamp-map.css")];
 
 if (!process.argv.includes("--offline")) {
   try {
@@ -1086,7 +1091,10 @@ function playPage(lang) {
   const S = SWAMP?.[lang] ?? SWAMP?.en ?? {};
   const body = `<header class="wrap sw-intro">
   <div><h1>${esc(t.playTitle)}</h1><p>${esc(S.v2?.ui?.goal ?? S.lead ?? t.playDoor)}</p></div>
-  <a class="sw-walk-link" href="${walkUrl(lang)}">${esc(SWAMP_WALK[lang].enter)} <span aria-hidden="true">→</span></a>
+  <div class="sw-ways">
+    <a class="sw-map-link" href="${walkUrl(lang)}?map">${esc(S.v2?.ui?.mapLink ?? "Map")}</a>
+    <a class="sw-walk-link" href="${walkUrl(lang)}">${esc(SWAMP_WALK[lang].enter)} <span aria-hidden="true">→</span></a>
+  </div>
 </header>
 <div class="wrap swamp" id="swamp">
 <noscript><p class="held-note">${esc(S.noscript ?? "")}</p></noscript>
@@ -1111,7 +1119,8 @@ function walkPage(lang) {
   const swamp = SWAMP[lang];
   const names = list => list.map(({ id, name }) => ({ id, name }));
   const walk = { ...SWAMP_WALK[lang], deckPack: "/swamp-walk/mvp/deck-climb.json" };
-  const w = { ...walk, loadingAssets: walk3d.walkLoadingAssets(walk, pub, warn), economyData: SWAMP_V2, shelterLabels: {
+  const w = { ...walk, loadingAssets: walk3d.walkLoadingAssets(walk, pub, warn), economyData: SWAMP_V2, rankNames: swamp.ranks,
+    porchPot: { ...swamp.v2.ui.pots, flyForms: swamp.v2.ui.flyFormsAcc }, shelterLabels: {
     title: SWAMP_WALK[lang].shelterLedger, producers: names(swamp.buildings), projects: names(swamp.builds),
   } };
   return walk3d.walkPageHtml({ lang, w, esc, backUrl: playUrl(lang), styles: walkStyles, script: walkScript });

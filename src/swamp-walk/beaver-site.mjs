@@ -15,6 +15,18 @@ const parts = [
   { x: [1.24, 2.35], z: [.60, 1.18], bottom: -.20, top: .80, strips: 3 },
 ];
 const footprint = [...parts, { x: [-.50, .50], z: [.65, front + .10] }];
+// What stops Klyop: boxes that follow the visible logs (footprint above only keeps trees and grass off the dam).
+// The dam is turned about 9 degrees off the world axes, so each box is short both ways: one long turned strip
+// becomes an axis box that reaches up to half a metre past the logs.
+const walls = [
+  // the body between the two rounded ends, then the rear face with its corners cut off
+  { x: [-1.92, 1.88], z: [-1.10, .65], bottom: -.24, top: 2.12, strips: 8, pieces: 4 },
+  { x: [-1.55, 1.55], z: [-1.36, -1.10], bottom: -.24, top: 2.12, strips: 6, pieces: 1 },
+  // the front wings either side of the entrance ramp
+  { x: [-1.80, -.49], z: [.65, 1.24], bottom: -.19, top: 1.73, strips: 4, pieces: 2 },
+  { x: [.49, 1.92], z: [.65, 1.27], bottom: -.19, top: 1.73, strips: 4, pieces: 2 },
+  { x: [1.24, 2.26], z: [.60, 1.14], bottom: -.20, top: .80, strips: 3, pieces: 2 },
+];
 
 export function beaverPoint(base, x, y, z) {
   return [BEAVER.x + BEAVER.scale * (c * x + s * z),
@@ -33,11 +45,11 @@ export function beaverBaseY(heightAt) {
 
 export function createBeaverSite(heightAt) {
   const y = beaverBaseY(heightAt);
-  const obstacles = parts.flatMap(({ x: [left, right], z: [rear, fore], bottom, top, strips }) => {
-    const width = (right - left) / strips;
-    return Array.from({ length: strips }, (_, i) => {
-      const corners = [left + i * width, left + (i + 1) * width]
-        .flatMap(x => [rear, fore].map(z => beaverPoint(y, x, 0, z)));
+  const obstacles = walls.flatMap(({ x: [left, right], z: [rear, fore], bottom, top, strips, pieces }) => {
+    const width = (right - left) / strips, depth = (fore - rear) / pieces;
+    return Array.from({ length: strips * pieces }, (_, i) => {
+      const x0 = left + (i % strips) * width, z0 = rear + Math.floor(i / strips) * depth;
+      const corners = [x0, x0 + width].flatMap(x => [z0, z0 + depth].map(z => beaverPoint(y, x, 0, z)));
       const xs = corners.map(p => p[0]), zs = corners.map(p => p[2]);
       return {
         id: "beaver", minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs),

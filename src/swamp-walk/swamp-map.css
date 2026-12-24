@@ -1,0 +1,40 @@
+/* The swamp map screen (swamp-map.mjs): the site's field notebook, not the game's dark HUD (DESIGN.md). */
+@font-face { font-family: "Bitter"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("/fonts/bitter-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Bitter"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("/fonts/bitter-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Overpass"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/overpass-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Overpass"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/overpass-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+.swamp-map {
+  position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); border: 0;
+  background: #eaeee5; color: #1e2619; font: 400 15px/1.45 Overpass, system-ui, sans-serif;
+}
+.swamp-map[open] { display: flex; flex-direction: column; gap: 10px; }
+.swamp-map::backdrop { background: #eaeee5; }
+.swamp-map-head { display: flex; align-items: center; gap: 14px; }
+.swamp-map-head h2 { margin: 0; font: 700 20px/1.2 Bitter, Georgia, serif; }
+.swamp-map-back {
+  min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid #4e7a2b; border-radius: 4px;
+  background: #4e7a2b; color: #fff; font: 600 15px Overpass, system-ui, sans-serif; cursor: pointer;
+}
+.swamp-map-back:hover { background: #3f6a1e; }
+.swamp-map-back:focus-visible { outline: 2px solid #1e2619; outline-offset: 2px; }
+.swamp-map-sheet {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; container-type: size;
+}
+/* The page keeps its shape and leaves room for the line under it. */
+.swamp-map-page { flex: none; position: relative; width: min(100cqw, (100cqh - 56px) * .6); aspect-ratio: 3 / 5; margin: 0; }
+.swamp-map-page canvas { display: block; width: 100%; height: 100%; border: 1px solid #d2d7cc; box-sizing: border-box; }
+.swamp-map-klyop {
+  position: absolute; width: 13%; height: auto; transform: translate(-50%, -100%);
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff);
+}
+.swamp-map-label {
+  position: absolute; margin: 0; padding: 2px 6px; transform: translate(-50%, 0); white-space: nowrap;
+  background: #f4f6f0e8; border-radius: 4px; text-align: center; line-height: 1.25;
+}
+.swamp-map-label strong { display: block; font: 700 15px/1.25 Bitter, Georgia, serif; }
+.swamp-map-label span { display: block; color: #535b4f; font-size: 13px; }
+.swamp-map-label.is-outpost { transform: translate(-100%, -40%); text-align: right; }
+.swamp-map-note { margin: 0; max-width: 40ch; text-align: center; }

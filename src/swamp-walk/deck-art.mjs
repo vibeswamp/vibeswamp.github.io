@@ -91,7 +91,7 @@ function instances(T, parent, name, geometry, material, parts) {
 }
 
 function planLamps(deck, pier) {
-  const sites = [[.095, -1, .79], [.24, 1, 1.24], [.41, -1, .97], [.54, 1, .72],
+  const sites = [[.095, 1, .79], [.24, 1, 1.24], [.41, -1, .97], [.54, 1, .72],
     [.69, 1, 1.27], [.86, -1, 1.03], [.965, 1, .83]];
   const lamps = sites.map(([station, sign, height]) => {
     const [a, b, c, d] = deck.bridge.panels[Math.floor(station * deck.bridge.panels.length)];

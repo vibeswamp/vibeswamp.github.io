@@ -133,12 +133,19 @@ function prototype(kind, level) {
   return geometry;
 }
 
+// Metres, as GLSL smoothstep edges: all gone below the first, whole beyond the second.
+const NEAR = { strand: "5.0, 7.8", leaf: "1.6, 3.0" };
+const HOLE = { strand: "1.0, 2.5", leaf: ".55, 1.55" };
+// The edges are a comma pair, so each call is written whole: inside `a ? x : y` GLSL would read the comma as an operator.
+const fade = (edges, value) => "smoothstep(" + edges + ", " + value + ")";
+
 function forestMaterial(map, time, sight, level) {
   const material = new T.MeshLambertMaterial({
     map, color: 0xffffff, vertexColors: true, alphaTest: .40, alphaToCoverage: true, side: T.DoubleSide,
   });
-  // Level changes dither only in a 2-3 m ring, and branches between camera and Klyop dither clear.
-  material.customProgramCacheKey = () => "forest-atlas-cell-lod-v4";
+  // Level changes dither only in a 2-3 m ring. In the main view foliage also clears near the camera and between the
+  // camera and Klyop. Hanging strands (atlas tile 2) clear from farther away, by whole threads (not by screen dots).
+  material.customProgramCacheKey = () => "forest-atlas-cell-lod-v5";
   material.onBeforeCompile = shader => {
     sunwardFogShader(shader);
     shader.uniforms.forestTime = time;
@@ -146,10 +153,11 @@ function forestMaterial(map, time, sight, level) {
     shader.uniforms.forestTarget = sight.target;
     shader.uniforms.forestEye = sight.eye;
     shader.uniforms.forestSight = sight.active;
-    shader.vertexShader = "attribute float sway;\nuniform float forestTime, forestLevel;\nvarying vec2 forestBand;\nvarying vec3 forestWorld;\n"
+    shader.vertexShader = "attribute float sway;\nuniform float forestTime, forestLevel;\nvarying vec2 forestBand;\nvarying vec3 forestWorld;\nvarying float forestSeed;\n"
       + shader.vertexShader.replace("#include <begin_vertex>", "" +
         "#include <begin_vertex>\n" +
         "vec2 root = instanceMatrix[3].xz;\n" +
+        "forestSeed = fract(root.x * .371 + root.y * .733);\n" +
         "float d = length(cameraPosition.xz - root);\n" +
         "float a = 1. - smoothstep(25.5, 27.5, d);\n" +
         "float b = 1. - smoothstep(52., 55., d);\n" +
@@ -158,7 +166,7 @@ function forestMaterial(map, time, sight, level) {
         "transformed.x += gust * sway * .013;\n" +
         "transformed.z += gust * sway * .007;\n" +
         "forestWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;");
-    shader.fragmentShader = "uniform vec3 forestTarget, forestEye;\nuniform float forestSight;\nvarying vec2 forestBand;\nvarying vec3 forestWorld;\n"
+    shader.fragmentShader = "uniform vec3 forestTarget, forestEye;\nuniform float forestSight;\nvarying vec2 forestBand;\nvarying vec3 forestWorld;\nvarying float forestSeed;\n"
       + shader.fragmentShader.replace("#include <alphatest_fragment>",
         "#include <alphatest_fragment>\n" +
         "float pattern = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));\n" +
@@ -166,6 +174,11 @@ function forestMaterial(map, time, sight, level) {
         "  if (pattern < forestBand.x || pattern >= forestBand.y) discard;\n" +
         "}\n" +
         "if (forestSight > .5 && distance(cameraPosition, forestEye) < .35) {\n" +
+        "  bool strand = vMapUv.x < .5 && vMapUv.y < .5;\n" +
+        "  float threads = fract(sin(floor(vMapUv.x * 150.) * 12.9898 + forestSeed * 78.233) * 43758.5453);\n" +
+        "  float away = distance(cameraPosition, forestWorld);\n" +
+        "  bool bark = vMapUv.x < .5 && vMapUv.y > .5;\n" +
+        "  float gone = bark ? 0. : 1. - (strand ? " + fade(NEAR.strand, "away") + " : " + fade(NEAR.leaf, "away") + ");\n" +
         "  vec3 seg = forestTarget - cameraPosition;\n" +
         "  float segLen = length(seg);\n" +
         "  if (segLen > .3) {\n" +
@@ -173,10 +186,11 @@ function forestMaterial(map, time, sight, level) {
         "    float proj = dot(forestWorld - cameraPosition, dir);\n" +
         "    if (proj > 0. && proj < segLen - .35) {\n" +
         "      float perp = length(forestWorld - (cameraPosition + dir * proj));\n" +
-        "      float hole = 1. - smoothstep(.55, 1.55, perp);\n" +
-        "      if (hole > .02 && pattern < hole * .95) discard;\n" +
+        "      float hole = 1. - (strand ? " + fade(HOLE.strand, "perp") + " : " + fade(HOLE.leaf, "perp") + ");\n" +
+        "      gone = max(gone, hole * .95);\n" +
         "    }\n" +
         "  }\n" +
+        "  if (gone > .02 && (strand ? threads : pattern) < gone) discard;\n" +
         "}");
   };
   return material;

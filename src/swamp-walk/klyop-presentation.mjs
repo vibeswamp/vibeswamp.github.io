@@ -1,5 +1,29 @@
 const applied = new WeakMap();
 
+// How far each vertex gives to the breeze: the loose ends of the crown and back hair, and the fold of the hood.
+// The hair is welded to the skull, so "loose" means standing off the innermost surface in the same direction from the
+// middle of the head; the skull, the face, the hands and the rest of the body stay at zero.
+export function breezeMask(position, headness, smooth) {
+  const skull = new Float32Array(16 * 8).fill(Infinity), give = new Float32Array(position.count);
+  const spot = (i) => {
+    const x = position.getX(i), y = position.getY(i) - .98, z = position.getZ(i), far = Math.hypot(x, y, z) || 1;
+    const around = Math.min(15, Math.floor((Math.atan2(x, z) / Math.PI + 1) * 8));
+    return [around * 8 + Math.min(7, Math.floor((Math.asin(y / far) / Math.PI + .5) * 8)), far];
+  };
+  for (let i = 0; i < position.count; i++) if (headness[i] >= .6) {
+    const [bin, far] = spot(i);
+    skull[bin] = Math.min(skull[bin], far);
+  }
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i), back = -position.getZ(i), head = headness[i], [bin, far] = spot(i);
+    const region = Math.max(smooth(y, 1.1, 1.22), smooth(back, .07, .18) * smooth(y, .88, 1.02));
+    const hair = head >= .6 ? smooth(far - skull[bin], .016, .075) * region : 0;
+    const hood = (1 - smooth(head, .2, .6)) * smooth(back, .13, .19) * smooth(y, .7, .78) * (1 - smooth(Math.abs(position.getX(i)), .13, .2)) * .6;
+    give[i] = Math.min(1, hair + hood);
+  }
+  return give;
+}
+
 /**
  * Local finish for the dusk walk. Reuses the skinned body and existing gear meshes.
  */
@@ -14,6 +38,7 @@ export function applyKlyopPresentation(T, rig) {
   const { position, skinIndex, skinWeight } = body.geometry.attributes;
   const mask = new Float32Array(position.count * 4);
   const coatCoverage = new Float32Array(position.count);
+  const headness = new Float32Array(position.count);
   const handNames = new Set(["hand_r", "hand_l"]);
   const forearmNames = new Set(["lowerarm_r", "lowerarm_l"]);
   const boneNames = body.skeleton.bones.map(bone => bone.name);
@@ -34,9 +59,15 @@ export function applyKlyopPresentation(T, rig) {
     mask[4 * i + 3] = y;
     // The face and hair share the body mesh and texture, but follow the head bone.
     coatCoverage[i] = 1 - smooth(head, .2, .85);
+    headness[i] = head;
   }
+  const give = breezeMask(position, headness, smooth);
   body.geometry.setAttribute("walkSkinFinish", new T.BufferAttribute(mask, 4));
   body.geometry.setAttribute("walkCoatCoverage", new T.BufferAttribute(coatCoverage, 1));
+  body.geometry.setAttribute("walkGive", new T.BufferAttribute(give, 1));
+  // x: phase of the flutter, y: how wide it is, z: how far it trails behind a run. Lengths are in model units.
+  const sway = { value: new T.Vector3() };
+  const setSway = (phase, width, trail) => sway.value.set(phase, width, trail);
   const clothWetness = { value: 0 };
   const coatTint = { value: new T.Vector3(1, 1, 1) };
   const skinTint = { value: new T.Vector3(1, 1, 1) };
@@ -47,9 +78,15 @@ export function applyKlyopPresentation(T, rig) {
     shader.uniforms.klyopClothWetness = clothWetness;
     shader.uniforms.klyopCoatTint = coatTint;
     shader.uniforms.klyopSkinTint = skinTint;
-    shader.vertexShader = "attribute vec4 walkSkinFinish; attribute float walkCoatCoverage; varying vec4 vWalkSkinFinish; varying float vWalkCoatCoverage;\n" +
+    shader.uniforms.klyopSway = sway;
+    shader.vertexShader = "attribute vec4 walkSkinFinish; attribute float walkCoatCoverage, walkGive; uniform vec3 klyopSway; varying vec4 vWalkSkinFinish; varying float vWalkCoatCoverage;\n" +
       shader.vertexShader.replace("#include <begin_vertex>", `
         #include <begin_vertex>
+        // before skinning, so the drift turns with the head and the shoulders; neighbouring locks are out of step
+        float flutter = sin(klyopSway.x + position.y * 19.0 + position.x * 13.0);
+        transformed.x += walkGive * klyopSway.y * flutter;
+        transformed.z += walkGive * (klyopSway.y * .5 * cos(klyopSway.x * .8 + position.x * 17.0) - klyopSway.z);
+        transformed.y += walkGive * klyopSway.z * .3 * flutter;
         vWalkSkinFinish = walkSkinFinish;
         vWalkCoatCoverage = walkCoatCoverage;
       `);
@@ -97,7 +134,7 @@ export function applyKlyopPresentation(T, rig) {
         #include <opaque_fragment>
       `);
   };
-  finish.customProgramCacheKey = () => "vibeswamp-klyop-dusk-v6";
+  finish.customProgramCacheKey = () => "vibeswamp-klyop-dusk-v7";
   body.material = finish;
 
   belt.traverse(object => {
@@ -158,7 +195,7 @@ export function applyKlyopPresentation(T, rig) {
     }
   }
 
-  const handle = { setClothWetness, setAppearance };
+  const handle = { setClothWetness, setAppearance, setSway };
   applied.set(rig, handle);
   return handle;
 }

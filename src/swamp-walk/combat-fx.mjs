@@ -1,6 +1,6 @@
 // Small fight effects, loaded with the first sortie (not at startup): the impact ring at the contact point,
 // per-enemy materials that can flash on a hit, and the ground telegraph of an enemy strike.
-const IMPACT_LIFE = 0.2;
+const IMPACT_LIFE = 0.2, RIPPLE_LIFE = 0.8;
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 function ringTexture(THREE) {
@@ -64,7 +64,8 @@ export function createImpacts(THREE, scene, count = 4) {
 
 // The cloned rigs share materials; each enemy gets its own copies so a hit flash lights only the one struck.
 // `set(flash, glow)`: flash 0..1 is a warm white, glow 0..1 a lamp-orange windup glow; `tint` multiplies the colour.
-export function createTintable(THREE, root, tint = null) {
+// `warm` is a steady lamp-warm glow over the texture (night raiders); `fade(alpha)` thins the whole body out (day foes at dusk).
+export function createTintable(THREE, root, tint = null, warm = 0) {
   const swaps = new Map(), owned = [];
   root.traverse(node => {
     if (!node.isMesh) return;
@@ -81,6 +82,16 @@ export function createTintable(THREE, root, tint = null) {
   });
   const lit = owned.filter(material => material.emissive);
   const base = lit.map(material => material.emissive.clone());
+  // The night glow follows the texture: a flat emissive of the same strength turned a raider into a tan cut-out.
+  if (warm) for (const material of lit) {
+    const ember = [1, 0.55, 0.22].map(channel => (channel * warm).toFixed(3)).join(", ");
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * vec3(${ember});`);
+    };
+    material.customProgramCacheKey = () => "night-warm " + ember;
+  }
+  const solid = owned.map(material => ({ opacity: material.opacity, transparent: material.transparent }));
   const white = new THREE.Color(1, 0.86, 0.62), lamp = new THREE.Color(1, 0.42, 0.08);
   let last = -1;
   return {
@@ -94,7 +105,77 @@ export function createTintable(THREE, root, tint = null) {
         material.emissive.setRGB(b.r + white.r * w + lamp.r * l, b.g + white.g * w + lamp.g * l, b.b + white.b * w + lamp.b * l);
       });
     },
+    fade(alpha) {
+      owned.forEach((material, index) => {
+        const own = solid[index], transparent = alpha < 1 || own.transparent;
+        if (material.transparent !== transparent) { material.transparent = transparent; material.needsUpdate = true; }
+        material.opacity = own.opacity * Math.max(0, Math.min(1, alpha));
+      });
+    },
     dispose() { for (const material of owned) material.dispose(); },
+  };
+}
+
+// A thin warm ring on the ground under each live night foe, so it is found in the dark. One shape for all.
+export function createFoeRings(THREE, scene) {
+  const geometry = new THREE.RingGeometry(0.8, 1, 32).rotateX(-Math.PI / 2);
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xff9a4a, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide,
+  });
+  return {
+    add(radius) {
+      const ring = new THREE.Mesh(geometry, material);
+      ring.name = "FoeRing";
+      ring.renderOrder = 2;
+      ring.scale.set(radius, 1, radius);
+      ring.visible = false;
+      scene.add(ring);
+      return ring;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}
+
+// Rings spreading flat from where a raider comes out of the water or the boards.
+export function createRipples(THREE, scene, count = 6) {
+  const geometry = new THREE.RingGeometry(0.78, 1, 40).rotateX(-Math.PI / 2);
+  const pool = Array.from({ length: count }, () => {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color: 0xd6e8da, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    mesh.name = "Ripple";
+    mesh.visible = false;
+    mesh.renderOrder = 3;
+    scene.add(mesh);
+    return { mesh, age: Infinity, size: 1 };
+  });
+  let next = 0;
+  return {
+    // `delay`: seconds before this ring starts, so two make a spreading splash.
+    spawn(x, y, z, size = 1, delay = 0) {
+      const item = pool[next++ % pool.length];
+      item.age = -delay;
+      item.size = size;
+      item.mesh.position.set(x, y, z);
+      item.mesh.visible = false;
+    },
+    update(dt) {
+      for (const item of pool) {
+        if (item.age === Infinity) continue;
+        item.age += dt;
+        if (item.age < 0) continue;
+        const t = item.age / RIPPLE_LIFE;
+        if (t >= 1) { item.mesh.visible = false; item.age = Infinity; continue; }
+        const scale = item.size * (0.3 + 0.7 * (1 - (1 - t) ** 2));
+        item.mesh.scale.set(scale, 1, scale);
+        item.mesh.material.opacity = 0.7 * (1 - t);
+        item.mesh.visible = true;
+      }
+    },
+    dispose() {
+      for (const { mesh } of pool) { mesh.removeFromParent(); mesh.material.dispose(); }
+      geometry.dispose();
+    },
   };
 }
 

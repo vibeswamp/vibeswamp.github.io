@@ -4,13 +4,17 @@
 // Toplyak (p02-raid-models.mjs, actors.mjs) load when night comes. Every number of the fight: combat-tuning.mjs.
 // A hit (enhance 13.11): the struck foe and Klyop's strike pose hold still for the hitstop, then the foe is pushed
 // back along the blow and slows down (only where it could walk), flashes and staggers; a ring opens at the contact.
+// Night raiders rise out of the water or the boards before they act (EMERGE), the second on a path walks beside the
+// first (FLANK), day foes left at dusk fade out, and nobody stands inside Klyop (SPACE).
 import * as T from "./vendor/three.mjs";
 import { RAID_LIMIT, WAVES as RAID_WAVES } from "./p01-waves.mjs";
 import { WATER } from "./land.mjs";
 import { advanceCombo } from "./combo.mjs";
+import { inPerfectWindow, PERFECT } from "./perfect-dodge.mjs";
 import { MODELS } from "./quality.mjs";
-import { firstSwingHeading, wrenchReaches } from "./wrench-reach.mjs";
-import { BOSS, COMBO, FOCUS, FOES, HERO, KNOCK } from "./combat-tuning.mjs";
+import { closeSwingHeading, firstSwingHeading, wrenchReaches } from "./wrench-reach.mjs";
+import { BOSS, bufferAttack, CLOSE_AIM, COMBO, EMERGE, emergeLift, emerging, FADE, FLANK, FOCUS, FOES, HERO, keepApart, KNOCK,
+  MIDGE, offsetRoute, REGAIN, SPACE } from "./combat-tuning.mjs";
 
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const COMBAT_PACK = "/swamp-walk/mvp/combat.json";
@@ -21,6 +25,9 @@ const DAY_KINDS = {
     lift: 0, radius: 0.46, bottom: 0.04, top: 0.04 },
   beggar: { url: MODELS.beggar, create: async options => (await import("./beggar.mjs")).createBeggar(options),
     lift: 0.84, radius: 0.42, bottom: 0.75, top: 0.75 },
+  // Midges (combat-tuning.mjs MIDGE): the Fly model again, small; nothing extra to download.
+  midge: { url: MODELS.fly, create: async options => (await import("./fly.mjs")).createFly({ ...options, midge: MIDGE }),
+    lift: 0, ...MIDGE.hurt },
   // The angry Fly (combat-tuning.mjs BOSS): the Fly model, bigger and redder, until its own model arrives.
   boss: { url: MODELS.fly, create: async options => (await import("./fly.mjs")).createFly({ ...options, boss: BOSS }),
     lift: 0, radius: 0.46 * BOSS.scale, bottom: 0.06, top: 0.06 },
@@ -28,6 +35,11 @@ const DAY_KINDS = {
 // ?boss=1: the angry Fly takes the place of the Fly at the dam path in the day; not in the normal game yet.
 const BOSS_DAY = typeof location === "object" && new URLSearchParams(location.search).get("boss") === "1";
 const FLASH_TIME = 0.12;
+// Warm emissive of a night raider, so it reads against the dark water.
+const NIGHT_WARMTH = 0.45; // times the texel: about 0.18 of light on a mid-bright one
+// Flies and midges hang in the air; everyone else stands on the boards.
+const flying = kind => kind === "fly" || kind === "midge";
+const hoverOf = kind => flying(kind) ? 0.94 : 0;
 const pathPoints = route => route.map(([x, z]) => ({ x, z }));
 
 function cloneRig(gltf) {
@@ -46,12 +58,15 @@ function cloneRig(gltf) {
   return { ...gltf, scene };
 }
 
-export function createExpeditionCombat({ scene, floorAt, day, character, canReach, clearAttack, feedback, onKill }) {
+export function createExpeditionCombat({ scene, floorAt, day, character, canReach, clearAttack, feedback, onKill,
+  onPerfect = () => {} }) {
   const kinds = { ...DAY_KINDS };
-  const models = new Map(), entries = new Map(), queue = [], hitActors = new Set();
+  const models = new Map(), entries = new Map(), queue = [], hitActors = new Set(), buffer = { queued: false };
+  const fading = [];
   let currentRun = null;
-  let runId = null, nextActorId = 0, health = HERO.health, hurt = 0, nutCooldown = 0, madeContact = false, lastContact = null;
-  let fx = null, fxLoad = null, impacts = null, lastHit = null, evaded = 0, focusId = null, focusRing = null;
+  let runId = null, nextActorId = 0, health = HERO.health, hurt = 0, sinceHit = Infinity, nutCooldown = 0, madeContact = false, lastContact = null;
+  let fx = null, fxLoad = null, impacts = null, lastHit = null, evaded = 0, perfects = 0, focusId = null, focusRing = null;
+  let rings = null, ripples = null, hits = 0, hurtFrom = null;
   const approaches = { deck: pathPoints(day.approaches.deck), shore: pathPoints(day.approaches.shore) };
   const loader = new T.GLTFLoader();
 
@@ -70,6 +85,8 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       fx = module;
       impacts = module.createImpacts(T, scene);
       focusRing = module.createFocusRing(T, scene, floorAt);
+      rings = module.createFoeRings(T, scene);
+      ripples = module.createRipples(T, scene);
     }).catch(error => console.warn("Combat effects:", error));
     return fxLoad;
   }
@@ -89,6 +106,8 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
   }
 
   function remove(entry) {
+    entry.ring?.removeFromParent();
+    entry.ring = null;
     entry.tint?.dispose();
     entry.tint = null;
     if (entry.rig && !entry.rig.parent) entry.group.add(entry.rig);
@@ -109,6 +128,56 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     entries.clear();
     queue.length = 0;
     for (const entry of old) if (entry.actor) remove(entry);
+    for (const { entry } of fading.splice(0)) remove(entry);
+  }
+
+  // Night falls on a day foe still standing: it stops fighting and fades, the Fly upward, the others down.
+  function dismiss() {
+    const old = [...entries.values()];
+    entries.clear();
+    queue.length = 0;
+    for (const entry of old) {
+      if (!entry.actor) continue;
+      if (!entry.group.visible) { remove(entry); continue; }
+      // Only the body fades; its shadow and strike mark go at once.
+      const body = new Set();
+      entry.rig?.traverse(node => body.add(node));
+      entry.group.traverse(node => { if (node.isMesh && !body.has(node)) node.visible = false; });
+      entry.ring?.removeFromParent();
+      fading.push({ entry, age: 0 });
+    }
+  }
+
+  function fade(dt) {
+    for (let i = fading.length - 1; i >= 0; i--) {
+      const item = fading[i], { entry } = item;
+      item.age += dt;
+      const k = Math.min(1, item.age / FADE);
+      entry.group.position.y = flying(entry.kind) || entry.kind === "boss" ? 1.3 * k * k : -0.7 * k;
+      entry.tint?.fade(1 - k);
+      if (k >= 1) { fading.splice(i, 1); remove(entry); }
+    }
+  }
+
+  // A raider coming up: hidden until its turn, then out of the water with a splash. False while it may not act.
+  function rise(entry, player, dt) {
+    const before = entry.emerge, { group } = entry, p = entry.actor.position;
+    entry.emerge += dt;
+    if (entry.emerge <= 0) { group.visible = false; return false; }
+    if (before <= 0) {
+      const y = Math.max(WATER, floorAt(p.x, p.z)) + 0.02;
+      ripples?.spawn(p.x, y, p.z, 0.9);
+      ripples?.spawn(p.x, y, p.z, 1.4, 0.18);
+      impacts?.spawn(p.x, y + 0.25, p.z, 0.8);
+      feedback("splash", Math.max(0.35, 1 - distance(p, player) / 24));
+    }
+    if (entry.emerge < EMERGE.time) {
+      group.position.y = emergeLift(entry.emerge);
+      return !emerging(entry.emerge);
+    }
+    group.position.y = 0;
+    entry.emerge = null;
+    return true;
   }
 
   function clear() {
@@ -119,26 +188,44 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     clearActors();
   }
 
+  // Once per roll (expedition-scene.mjs answers with the slow motion and the charge back).
+  function perfect(player) {
+    if (!player.dodge || player.dodge.perfect) return;
+    player.dodge.perfect = true;
+    perfects++;
+    onPerfect(player);
+  }
+  // A blow about to land where the roll starts; raiders busy with the hut or a wall do not count.
+  const threatens = (entry, player) => entry.group.visible && !entry.actor.defeated && !(entry.freeze > 0)
+    && !entry.lock?.structure && inPerfectWindow(entry.actor.impactIn?.(player));
+
   // A blow that meets Klyop inside the invulnerable part of his roll is dodged (a soft whoosh tells so).
-  function hitPlayer(player) {
+  function hitPlayer(player, from = null) {
     if (hurt > 0 || !health) return false;
     if (player?.dodge?.guard > 0) {
       evaded++;
       feedback("evade");
+      // A ram or a charge has no set moment: the roll counts if the hit arrives that soon after it started.
+      if (player.dodge.age <= PERFECT.window) perfect(player);
       return false;
     }
     health--;
     hurt = HERO.hurt;
+    sinceHit = 0;
+    hits++;
+    hurtFrom = from ? { x: from.x, z: from.z } : null;
     feedback("hit");
     return true;
   }
 
-  async function spawn({ run, kind, point, approach = null, hits }) {
+  async function spawn({ run, kind, point, approach = null, hits, path = null, delay = 0, flock = null }) {
     if (run.id !== runId) return;
     const group = new T.Group();
-    const route = approaches[approach], actorId = ++nextActorId;
+    const route = path ?? approaches[approach], actorId = ++nextActorId;
     const entry = { runId: run.id, actorId, kind, group, approach, route, index: 0, counted: false, lock: null,
-      freeze: 0, flash: 0, push: null, tint: null };
+      freeze: 0, flash: 0, push: null, tint: null, ring: null, emerge: route ? -delay : null, flock };
+    // Out of sight until the first step lifts it out of the water.
+    if (route) { group.visible = false; group.position.y = -EMERGE.depth; }
     entries.set(actorId, entry);
     const current = () => entry.runId === runId && entries.get(actorId) === entry;
     try {
@@ -148,24 +235,33 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       const model = cloneRig(source);
       entry.rig = model.scene;
       model.scene.traverse(node => { if (node.isMesh) node.userData.sharedRig = true; });
-      entry.tint = fx?.createTintable(T, model.scene, kind === "boss" ? new T.Color(...BOSS.tint) : null) ?? null;
+      entry.tint = fx?.createTintable(T, model.scene, kind === "boss" ? new T.Color(...BOSS.tint) : null,
+        route ? NIGHT_WARMTH : 0) ?? null;
       const { create, lift } = kinds[kind];
       const foe = FOES[kind];
       entry.actor = await create({
         THREE: T, GLTFLoader: T.GLTFLoader, scene: group, model, ...point, raid: Boolean(route),
         hits: hits ?? foe.hits, tuning: foe, canReach,
         runId: entry.runId, actorId,
-        floorAt: kind === "fly" ? (x, z) => Math.max(WATER, floorAt(x, z)) : floorAt,
+        floorAt: flying(kind) ? (x, z) => Math.max(WATER, floorAt(x, z)) : floorAt,
+        // One midge of the flock at a time.
+        mayDash: kind === "midge"
+          ? () => ![...entries.values()].some(other => other !== entry && other.kind === "midge" && other.actor?.dashing)
+          : null,
         onHit(target) {
           if (!current() || !entry.actor || entry.actor.defeated || !target) return;
           if (target.structure) {
+            if (!foe.structureDamage) return;
             if (foe.ram && (target.structure.hp <= 0 || !clearAttack(entry.actor.position, target, lift))) return;
             target.structure.hp = Math.max(0, target.structure.hp - foe.structureDamage);
-            feedback("contact", 0.52);
-          } else if (clearAttack(entry.actor.position, target, lift)) hitPlayer(target);
+            // The hut knocks like wood, so it is heard from across the swamp; a board wall keeps the old thud.
+            if (target.structure === run.base) feedback("hut");
+            else feedback("contact", 0.52);
+          } else if (clearAttack(entry.actor.position, target, lift)) hitPlayer(target, entry.actor.position);
         },
       });
       if (!current()) { remove(entry); return; }
+      if (route) entry.ring = rings?.add(kinds[kind].radius + 0.14) ?? null;
       scene.add(group);
     } catch (error) {
       remove(entry);
@@ -178,25 +274,36 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
   }
 
   function pumpSpawns() {
-    while (queue.length && entries.size < RAID_LIMIT) void spawn(queue.shift());
+    while (queue.length) {
+      // A flock of midges takes one of the raid's places, not three.
+      const places = new Set([...entries.values()].map(entry => entry.flock ?? entry));
+      if (places.size >= RAID_LIMIT && !places.has(queue[0].flock)) return;
+      void spawn(queue.shift());
+    }
   }
 
-  function resetHealth() { health = HERO.health; hurt = nutCooldown = 0; madeContact = false; }
+  function resetHealth() { health = HERO.health; hurt = nutCooldown = 0; sinceHit = Infinity; madeContact = buffer.queued = false; }
 
   function march(run, entry, player) {
     const { actor, route, approach, kind } = entry, p = actor.position;
     const end = route.at(-1);
+    let waypoint = route[entry.index];
+    // Midges are after Klyop, never the hut: at him once he is near, otherwise along their path to wait by the door.
+    if (kind === "midge") {
+      if (waypoint && distance(p, waypoint) <= 0.28) waypoint = route[++entry.index];
+      const near = !player.swimming && distance(p, player) < MIDGE.notice;
+      return { target: player, waypoint: near ? undefined : waypoint ?? end };
+    }
     const structure = (point, target) => ({ ...point, y: floorAt(point.x, point.z), structure: target });
     const pad = run.pads.find(item => item.approach === approach && item.kind === "wall"
       && item.hp > 0 && distance(p, item) < 2.45);
     if (actor.attacking && entry.lock) {
       return entry.lock.structure ? entry.lock : player;
     }
-    let waypoint = route[entry.index];
     if (waypoint && distance(p, waypoint) <= 0.28) waypoint = route[++entry.index];
     const { lift } = kinds[kind];
     const playerClose = !player.swimming && distance(p, player) < 2.3 &&
-      Math.abs(p.y - player.y - (kind === "fly" ? 0.94 : 0)) < 0.65 &&
+      Math.abs(p.y - player.y - hoverOf(kind)) < 0.65 &&
       (distance(p, player) > 2 || clearAttack(p, player, lift));
     const target = pad ? structure(pad, pad) : playerClose ? player : structure(end, run.base);
     entry.lock = target;
@@ -210,7 +317,8 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     return { actorId, kind, volume, x, y: (volume.minY + volume.maxY) / 2, z };
   }
 
-  const living = () => [...entries.values()].filter(({ actor, group }) => actor && !actor.defeated && group.visible);
+  const living = () => [...entries.values()].filter(({ actor, group, emerge }) => actor && !actor.defeated
+    && group.visible && !emerging(emerge));
   const focusTargets = () => living().map(targetVolume);
   // A foe close by, or the boss aiming its charge from further away (so the phone shows «Рывок» in time).
   const nearFoe = player => living().some(({ actor }) => distance(actor.position, player) < (actor.charging ? 8 : 4.8));
@@ -264,17 +372,18 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
   }
 
   // The blow lands: hold the foe still, then push it away from Klyop along the blow; flash and a ring at contact.
-  function react(entry, player, blow) {
+  // `armoured`: it took the damage deep in its own strike, so it is not pushed back.
+  function react(entry, player, blow, armoured = false) {
     const p = entry.actor.position, { volume } = targetVolume(entry);
     let dx = p.x - player.x, dz = p.z - player.z;
     const gap = Math.hypot(dx, dz);
     if (gap < 0.05) { dx = Math.sin(player.heading); dz = Math.cos(player.heading); } else { dx /= gap; dz /= gap; }
-    const knock = blow.knock / (FOES[entry.kind]?.weight ?? 1);
+    const knock = armoured ? 0 : blow.knock / (FOES[entry.kind]?.weight ?? 1);
     entry.freeze = blow.hitstop;
     entry.flash = 1;
-    entry.push = { x: dx, z: dz, speed: Math.sqrt(2 * KNOCK.decel * knock) };
+    entry.push = armoured ? null : { x: dx, z: dz, speed: Math.sqrt(2 * KNOCK.decel * knock) };
     lastHit = entry.hit = { kind: entry.kind, stage: player.swingIndex ?? 0, power: blow.power, hitstop: blow.hitstop,
-      knock: +knock.toFixed(2), from: { x: p.x, z: p.z }, moved: null };
+      knock: +knock.toFixed(2), from: { x: p.x, z: p.z }, moved: null, armoured };
     const reach = volume.radius * 0.7;
     impacts?.spawn(p.x - dx * reach, (volume.minY + volume.maxY) / 2, p.z - dz * reach, 0.24 + blow.knock * 0.12);
   }
@@ -287,10 +396,11 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       if (entry.actor.defeated || hitActors.has(entry.actorId)) continue;
       const { volume } = targetVolume(entry);
       if (!wrenchReaches(stage, player, volume) || !clearAttack(entry.actor.position, at, kinds[entry.kind].lift)) continue;
-      if (!entry.actor.harm(blow.power * (run?.forged ? 2 : 1) * (run?.damage ?? 1))) continue;
+      const result = entry.actor.harm(blow.power * (run?.forged ? 2 : 1) * (run?.damage ?? 1));
+      if (!result) continue;
       hitActors.add(entry.actorId);
       connected = true;
-      react(entry, player, blow);
+      react(entry, player, blow, result === "armoured");
     }
     if (connected) player.hitstop = blow.hitstop;
     return connected;
@@ -315,15 +425,15 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
 
   function passives(run, player, dt, enemies) {
     const near = enemies.filter(({ actor, kind }) => !actor.defeated && distance(actor.position, player) < 4.8
-      && Math.abs(actor.position.y - player.y - (kind === "fly" ? 0.94 : 0)) < 0.9);
+      && Math.abs(actor.position.y - player.y - hoverOf(kind)) < 0.9);
     if (run.build === "tongue" && madeContact) {
-      const fly = near.find(({ kind, actor }) => kind === "fly" && distance(actor.position, player) > 1);
+      const fly = near.find(({ kind, actor }) => flying(kind) && distance(actor.position, player) > 1);
       if (fly) fly.actor.pullToward(player);
     }
     if (run.build === "slam" && player.landing?.age === 0 && player.landing.impact > 4.8 && !player.swimming) {
       for (const { actor, kind } of near) if (distance(actor.position, player) <= 1.95
-          && clearAttack(actor.position, player, kind === "fly" ? 0 : 0.84)) {
-        actor.harm(1);
+          && clearAttack(actor.position, player, flying(kind) ? 0 : 0.84)) {
+        if (actor.harm(1) === "armoured") continue;
         actor.pullToward?.({ x: 2 * actor.position.x - player.x, z: 2 * actor.position.z - player.z, y: player.y });
       }
       feedback("contact", 0.6);
@@ -348,15 +458,47 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
     }
   }
 
-  function canSwing(player) {
-    return Boolean(health && !hurt && player.grounded && !player.swimming && !player.traversal
+  // A foe never stands inside Klyop: it is eased out to arm's length, where it could walk.
+  function space(entry, player) {
+    const { actor, kind } = entry, p = actor.position;
+    // A dashing midge keeps to its lane.
+    if (actor.defeated || actor.charging && kind === "midge") return;
+    const ease = (from, gap) => {
+      const to = keepApart(p, from, gap);
+      const y = to && actor.standAt?.(to.x, to.z);
+      if (y != null && Number.isFinite(y)) p.set(to.x, y, to.z);
+    };
+    if (kind === "midge") {
+      for (const other of entries.values()) {
+        if (other !== entry && other.kind === "midge" && other.actor && !other.actor.defeated) {
+          ease(other.actor.position, SPACE.midge);
+        }
+      }
+    }
+    if (player.swimming || Math.abs(p.y - player.y - hoverOf(kind)) > 0.9) return;
+    ease(player, kind === "boss" ? SPACE.boss : SPACE.foe);
+  }
+
+  // Klyop's feet and hands are free. A swing also waits out the hurt window, the tap for it is kept meanwhile.
+  function steady(player) {
+    return Boolean(health && player.grounded && !player.swimming && !player.traversal
       && !player.mantle && !player.shoreClimb && !player.landing?.mode && !player.dodge);
   }
 
+  function canSwing(player) {
+    return !hurt && steady(player);
+  }
+
   return {
-    prepare, clear, resetHealth, hitPlayer, focusTargets, canSwing, nearFoe, aim,
+    prepare, clear, resetHealth, hitPlayer, focusTargets, canSwing, steady, nearFoe, aim,
     // The held target ({ x, y, z } of its body centre, actorId, kind) or null; for the camera (main.mjs).
     get focus() { return heldTarget(); },
+    // Blows that got through so far and where the last one came from (null: not from a foe); for the screen edge.
+    get hits() { return hits; },
+    get hurtFrom() { return hurtFrom; },
+    // Night raiders about to strike, for the phone's edge arrows.
+    threats: () => living().filter(({ route, actor }) => route && actor.attacking)
+      .map(({ actor }) => ({ x: actor.position.x, y: actor.position.y + 0.8, z: actor.position.z })),
     canFocus: player => focusId != null || Boolean(pickFocus(player)),
     maxHealth: HERO.health,
     get health() { return health; },
@@ -365,10 +507,15 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       get lastHit() { return lastHit; },
       get impacts() { return impacts?.active ?? 0; },
       get evaded() { return evaded; },
+      get perfect() { return perfects; },
+      get fading() { return fading.length; },
       get focus() { return heldTarget(); },
       get foes() {
-        return [...entries.values()].filter(({ actor }) => actor).map(({ actorId, kind, freeze, flash, push, actor }) => ({
+        return [...entries.values()].filter(({ actor }) => actor).map(({ actorId, kind, freeze, flash, push, actor,
+          emerge, group, index, route }) => ({
           actorId, kind, freeze: +freeze.toFixed(3), flash: +flash.toFixed(2), pushed: Boolean(push),
+          emerge: emerge == null ? null : +emerge.toFixed(2), lift: +group.position.y.toFixed(2), seen: group.visible,
+          waypoint: index, left: route ? route.length - index : 0,
           attacking: actor.attacking, tell: actor.telegraph ?? null, defeated: actor.defeated,
           x: actor.position.x, y: actor.position.y, z: actor.position.z,
         }));
@@ -403,42 +550,65 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       const wave = RAID_WAVES[index];
       if (!wave) return;
       if (index === 0) {
-        clearActors();
+        dismiss();
         void loadNight().catch(() => {});
       }
+      const taken = {}, flock = { left: 0 };
       for (const { kind, approach } of wave.entrants) {
-        queue.push({ run, kind, approach, point: approaches[approach][0] });
+        // Midges string out along the middle of the path: a side place would run them into the posts.
+        const midge = kind === "midge", n = midge ? flock.left++ : taken[approach] = (taken[approach] ?? -1) + 1;
+        // Beside the first, not inside it; a point that would leave the boards or the path stays where it was.
+        const path = midge || n === 0 ? approaches[approach] : offsetRoute(approaches[approach], FLANK.side * (n % 2 ? 1 : -1),
+          (moved, point) => Math.abs(floorAt(moved.x, moved.z) - floorAt(point.x, point.z)) < 0.2);
+        queue.push({ run, kind, approach, path, point: path[0], delay: n * FLANK.delay,
+          flock: midge ? flock : null });
       }
       pumpSpawns();
     },
     step(run, player, intent, dt) {
       hurt = Math.max(0, hurt - dt);
+      sinceHit += dt;
       player.hurt = hurt > 0 ? Math.min(0.29, HERO.hurt - hurt) : null;
       // Hitstop holds Klyop's strike pose: the combo clock waits, the rest of the world does not.
       const held = player.hitstop > 0;
       player.hitstop = Math.max(0, (player.hitstop ?? 0) - dt);
       impacts?.update(dt);
-      if (player.dodge && player.dodge.age <= dt + 1e-6) feedback("roll");
+      ripples?.update(dt);
+      fade(dt);
+      const rolled = player.dodge && player.dodge.age <= dt + 1e-6;
+      if (rolled) feedback("roll");
       if (run && run.id !== runId) return;
       madeContact = false;
       const enemies = [...entries.values()].filter(({ actor }) => actor);
+      if (rolled && enemies.some(entry => threatens(entry, player))) perfect(player);
+      // Raiders still coming up can be neither struck nor trapped.
+      const open = enemies.filter(entry => !emerging(entry.emerge));
+      const attack = bufferAttack(buffer, intent.attack, hurt);
       const ready = canSwing(player) && !intent.jump;
       const stages = character.attack?.stages ?? [];
       const armed = nearFoe(player);
-      if (ready && armed && player.swing == null && intent.attack && stages[0]) {
-        const focus = heldTarget() ?? focusTargets().sort((a, b) => distance(a, player) - distance(b, player))[0];
-        player.heading = firstSwingHeading(player, focus,
-          heading => wrenchReaches(stages[0], { ...player, heading }, focus.volume));
+      if (ready && armed && player.swing == null && attack && stages[0]) {
+        const held = heldTarget();
+        const meets = (heading, target) => wrenchReaches(stages[0], { ...player, heading }, target.volume);
+        // A stick that is pushed stays the player's aim.
+        if (!held && !intent.x && !intent.z) {
+          player.heading = closeSwingHeading(player, pickFocus(player, CLOSE_AIM),
+            heading => focusTargets().some(target => meets(heading, target)));
+        }
+        const focus = held ?? focusTargets().sort((a, b) => distance(a, player) - distance(b, player))[0];
+        player.heading = firstSwingHeading(player, focus, heading => meets(heading, focus));
       }
-      const event = advanceCombo(player, stages, intent.attack, ready && armed, ready, held ? 0 : dt);
+      const event = advanceCombo(player, stages, attack, ready, ready, held ? 0 : dt);
       if (event?.started) {
         hitActors.clear();
         feedback("swing", 1 + (player.swingIndex ?? 0) * 0.2);
-        player.lunge = player.swingIndex ? stepIn(player, COMBO[player.swingIndex]) : 0;
+        // A blow pushed Klyop back out of reach: the next first swing steps in as the second one does.
+        const back = player.swingIndex || (sinceHit < REGAIN ? 1 : 0);
+        player.lunge = back ? stepIn(player, COMBO[back]) : 0;
       }
       if (event?.contact) {
         const stage = stages[player.swingIndex ?? 0];
-        madeContact = strike(run, player, stage, enemies);
+        madeContact = strike(run, player, stage, open);
         const nearest = focusTargets().sort((a, b) => distance(a, player) - distance(b, player))[0];
         lastContact = { stage: stage?.state, path: Boolean(stage?.tip), hit: madeContact,
           gap: nearest ? +distance(nearest, player).toFixed(2) : null, kind: nearest?.kind ?? null,
@@ -448,12 +618,18 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
       focusRing?.place(heldTarget(), dt);
       if (!run) return;
       const target = { ...player, yaw: player.heading };
-      if (run.phase === "night") traps(run, dt, enemies);
-      if (run.build) passives(run, player, dt, enemies);
+      if (run.phase === "night") traps(run, dt, open);
+      if (run.build) passives(run, player, dt, open);
       for (const entry of enemies) {
         const { actor, route, actorId, kind } = entry;
         entry.group.visible = Boolean(route) || distance(actor.position, player) < 23;
-        if (!entry.group.visible) continue;
+        const acts = entry.emerge == null || rise(entry, player, dt);
+        if (entry.ring) {
+          const { x, z } = actor.position;
+          entry.ring.visible = entry.group.visible && !actor.defeated;
+          entry.ring.position.set(x, Math.max(WATER, floorAt(x, z)) + 0.025, z);
+        }
+        if (!entry.group.visible || !acts) continue;
         entry.flash = Math.max(0, entry.flash - dt / FLASH_TIME);
         if (entry.freeze > 0) {
           entry.freeze -= dt;
@@ -469,6 +645,7 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
         }
         const slowed = route && distance(actor.position, approaches.deck.at(-1)) < 9 ? 1 - run.support.radio * 0.075 : 1;
         actor.update(dt * slowed, to, waypoint);
+        space(entry, player);
         // A strike winding up: the body warms with the windup, and a soft note sounds when Klyop is close.
         const tell = actor.telegraph ?? null;
         if (tell != null && entry.tell == null && distance(actor.position, player) < 3.2) feedback("tell");
@@ -477,8 +654,11 @@ export function createExpeditionCombat({ scene, floorAt, day, character, canReac
         if (actor.phase === 2 && !entry.raged) { entry.raged = true; feedback("rage"); }
         if (actor.defeated && !entry.counted) {
           entry.counted = true;
-          run.kills++;
-          onKill({ runId: entry.runId, actorId, kind });
+          // Three midges pay as the one raider they replace: when the last of them falls.
+          if (!entry.flock || --entry.flock.left === 0) {
+            run.kills++;
+            onKill({ runId: entry.runId, actorId, kind });
+          }
         }
         if (actor.gone) { entries.delete(actorId); remove(entry); }
       }

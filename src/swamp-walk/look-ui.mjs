@@ -1,7 +1,7 @@
 // Compact live 3D appearance customizer drawer (coat, headwear, gear & lantern, skin, pouch colour).
 import { COATS, GEARS, HATS, SKINS, normalizeLook } from "./klyop-look.mjs";
 
-export function createLookPanel({ world, button, copy, colors, initialLook, initialColor, onChange, onColorChange, onToggle }) {
+export function createLookPanel({ world, button, copy, colors, initialLook, initialColor, rankNames, readRank, onChange, onColorChange, onToggle }) {
   const lookCopy = copy?.look ?? {};
   const panel = document.createElement("aside");
   panel.className = "walk-look";
@@ -24,7 +24,7 @@ export function createLookPanel({ world, button, copy, colors, initialLook, init
 
   let current = normalizeLook(initialLook);
   let currentColor = colors?.[initialColor] ? initialColor : "copper";
-  const groupButtons = new Map();
+  const groupButtons = new Map(), locks = [];
 
   function addGroup(key, label, items, labels, swatchOnly = false) {
     const row = document.createElement("div");
@@ -46,6 +46,12 @@ export function createLookPanel({ world, button, copy, colors, initialLook, init
       } else {
         btn.textContent = name;
       }
+      if (item.rank) {
+        const need = document.createElement("small");
+        need.textContent = (lookCopy.hatNeeds ?? "{r}").replace("{r}", rankNames?.[item.rank] ?? item.rank);
+        btn.append(need);
+        locks.push({ btn, need, rank: item.rank });
+      }
       btn.addEventListener("click", () => {
         if (key === "pouch") {
           currentColor = item.id;
@@ -54,7 +60,7 @@ export function createLookPanel({ world, button, copy, colors, initialLook, init
         } else {
           current = normalizeLook({ ...current, [key]: idx });
           syncSelection();
-          onChange?.(current);
+          onChange?.(current, key);
         }
       });
       list.append(btn);
@@ -75,6 +81,12 @@ export function createLookPanel({ world, button, copy, colors, initialLook, init
     addGroup("pouch", copy?.color ?? "Pouch", pouchItems, pouchLabels);
   }
 
+  // A rank earned since the page opened (a finished sortie, the clicker in another tab) opens its hat here.
+  function syncLocks() {
+    const rank = readRank?.() ?? 0;
+    for (const lock of locks) lock.btn.disabled = !(lock.need.hidden = rank >= lock.rank);
+  }
+
   function syncSelection() {
     for (const [key, btns] of groupButtons) {
       const active = key === "pouch" ? currentColor : current[key];
@@ -84,11 +96,13 @@ export function createLookPanel({ world, button, copy, colors, initialLook, init
     }
   }
   syncSelection();
+  syncLocks();
 
   panel.append(header, body);
   world.append(panel);
 
   function setOpen(open) {
+    if (open) syncLocks();
     panel.hidden = !open;
     world.toggleAttribute("data-look-open", open);
     button?.setAttribute("aria-expanded", String(open));

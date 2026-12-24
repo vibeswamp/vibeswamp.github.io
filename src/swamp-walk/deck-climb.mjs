@@ -155,6 +155,11 @@ export function planDeckClimb(player, setup, floorAt, obstacles) {
     ?? (player.y < WATER - 0.3 ? planFrom(player, setup, floorAt, obstacles, false) : null);
 }
 
+// Klyop squares up to the edge at the ground turn rate before the climb clip starts; assigning the heading snapped him
+// round by up to 53 degrees in one frame.
+const TURN_RATE = 16, SQUARE = 5 * Math.PI / 180;
+const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
 function planFrom(player, setup, floorAt, obstacles, standing) {
   const nearby = [];
   for (const exit of setup.exits) {
@@ -181,7 +186,7 @@ function planFrom(player, setup, floorAt, obstacles, standing) {
       const path = {
         program, start, end, sin, cos, yaw, duration, time: 0, clipTime: program.from,
         deckExit, hang, handTargets: hands, entry, exit, lip: edge,
-        approachDistance: .72, approach: distance > .001, fromGround: standing,
+        approachDistance: .72, approach: distance > .001 || Math.abs(turnTo(player.heading, yaw)) > SQUARE, fromGround: standing,
       };
       const checks = Math.ceil((program.to - program.from) * 60);
       let clear = true;
@@ -214,12 +219,13 @@ export function advanceDeckClimb(player, dt, floorAt, obstacles) {
       player.z += dz * travel / distance;
     }
     if (path.fromGround) player.y = Math.max(floorAt(player.x, player.z), path.entry.y - .5);
-    player.heading = path.yaw;
+    const turn = turnTo(player.heading, path.yaw), turned = Math.sign(turn) * Math.min(Math.abs(turn), TURN_RATE * dt);
+    player.heading += turned;
     player.grounded = true;
     player.swimming = !path.fromGround;
     player.speed = travel / dt;
     player.pose = path.fromGround ? "walk" : "swim";
-    if (distance <= travel + 1e-8) path.approach = false;
+    if (distance <= travel + 1e-8 && Math.abs(turn - turned) <= SQUARE) path.approach = false;
     return 0;
   }
   player.swimming = false;

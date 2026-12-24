@@ -11,12 +11,36 @@ const NOTES = {
   knock: [142, 82, 0.12, 0.030],
   tell: [196, 262, 0.2, 0.014],
   evade: [540, 820, 0.12, 0.012, 2600],
+  // A roll just in time: a small bright ring of sound.
+  perfect: [760, 1180, 0.2, 0.016],
   focus: [610, 760, 0.05, 0.012],
   rage: [96, 150, 0.45, 0.05, 420],
+  // A raider's blow on the hut's boards: a hollow wooden knock that carries over the fight.
+  hut: [196, 112, 0.17, 0.05, 950],
+  // The float is pulled under.
+  bite: [640, 410, 0.19, 0.045],
+  // Klyop goes down: a slow falling note.
+  lose: [330, 110, 0.9, 0.045],
 };
 const CRACK_SECONDS = 0.07;
 const SURFACES = { wood: [730, 0.064, 0.062], mud: [340, 0.072, 0.050], water: [1190, 0.125, 0.045],
-  roll: [880, 0.14, 0.05] };
+  roll: [880, 0.14, 0.05], splash: [1500, 0.14, 0.055] };
+
+// The pause menu's sound switch, kept between visits; without storage it holds until the page is left.
+const SOUND_KEY = "vibeswamp-walk:sound";
+let muted;
+
+export function soundEnabled() {
+  if (muted === undefined) {
+    try { muted = localStorage.getItem(SOUND_KEY) === "off"; } catch { muted = false; }
+  }
+  return !muted;
+}
+
+export function setSoundEnabled(on) {
+  muted = !on;
+  try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch {}
+}
 
 export function createFeedback() {
   let context, noise;
@@ -46,7 +70,7 @@ export function createFeedback() {
     source.stop(now + CRACK_SECONDS);
   }
   return (kind, strength = 1) => {
-    if (context?.state !== "running") return;
+    if (context?.state !== "running" || !soundEnabled()) return;
     const note = NOTES[kind], surface = SURFACES[kind];
     if (!note && !surface) return;
     if (note?.[4]) crack(note[4], note[3] * 1.4 * strength);

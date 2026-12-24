@@ -4,13 +4,14 @@ import { addClickerWorld } from "./clicker-world.mjs";
 import { addCharacter } from "./character.mjs";
 import { createChart } from "./chart.mjs";
 import { overlapsSolid } from "./collisions.mjs";
-import { createControls } from "./controls.mjs";
+import { createControls, damp, followBoom } from "./controls.mjs";
 import { createDeckExits, planDeckClimb } from "./deck-climb.mjs";
 import { addExpedition } from "./expedition-scene.mjs";
+import { PORCH_POT_SOLID } from "./porch-pot.mjs";
 import { createFeedback } from "./feedback.mjs";
 import { createLand, LANDMARKS, PIER, smooth, WATER } from "./land.mjs";
 import * as worldRules from "./land.mjs";
-import { advancePlayer, spawnPlayer } from "./motion.mjs";
+import { advancePlayer, holdDodge, spawnPlayer } from "./motion.mjs";
 import { railDirection, railFloor } from "./rail.mjs";
 import { addNeighbourHome, addScenery } from "./scenery.mjs";
 import { readShelter } from "./shelter-save.mjs";
@@ -23,10 +24,11 @@ import { createWalkRoom } from "./walk-room.mjs";
 import { addWater } from "./water.mjs";
 import { createPerfOverlay } from "./perf.mjs";
 import { createWeather, darknessAt, LAP_SECONDS, rainAt, startLap } from "./weather.mjs";
-import { PROFILE } from "./quality.mjs";
+import { PROFILE, createAutoQuality } from "./quality.mjs";
 import { PORCH } from "./world-places.mjs";
 import { markThreshold, takeThreshold, THRESHOLD } from "../swamp/threshold.mjs";
-import { SAVE_KEY } from "../swamp/save.mjs";
+import { readSaveText, SAVE_KEY } from "../swamp/save.mjs";
+import { createMapBoard, createSwampMap, MAP_SPOT, openedFrom } from "./swamp-map.mjs";
 
 const $ = (id) => document.getElementById(`swalk-${id}`);
 const STEP = 1 / 90;
@@ -50,30 +52,45 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const arrivedThroughDoor = takeThreshold("out");
 
 export async function start(world, text, hud, setResetFacts) {
+  // The swamp map (docs/design/world-map.md, stage 1) needs only the land, so the clicker's ?map link shows it at
+  // once and the swamp goes on loading behind it. Its «Назад» returns to the clicker.
+  const terrain = createLand();
+  const swampMap = createSwampMap({ world, land: terrain, text: { ...text.swampMap, north: text.north },
+    read: () => { try { return readSaveText(window.localStorage); } catch { return null; } } });
+  if (new URLSearchParams(location.search).has("map")) {
+    // Back to the clicker's entry when the link came from it; else replaced, not added: the browser's own Back must
+    // not land on the map a second time.
+    swampMap.open(() => {
+      const clicker = world.querySelector(".walk-link").href;
+      if (openedFrom(clicker, document.referrer, history.length)) history.back();
+      else location.replace(clicker);
+    });
+  }
   hud.phase(1);
   const assets = await preloadWalkAssets(text.loadingAssets, new T.LoadingManager(), hud.download);
   try {
     hud.phase(2);
-    await assemble(world, text, hud, setResetFacts, assets);
+    await assemble(world, text, hud, setResetFacts, assets, terrain, swampMap);
   } finally {
     assets.dispose();
   }
 }
 
-async function assemble(world, text, hud, setResetFacts, assets) {
+async function assemble(world, text, hud, setResetFacts, assets, terrain, swampMap) {
   const canvas = $("view");
   const touchLayout = matchMedia("(pointer: coarse)");
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  const auto = PROFILE === "phone" ? createAutoQuality() : null;
+  const pixelRatio = () => Math.min(window.devicePixelRatio, auto ? auto.ratio : 1.5);
+  renderer.setPixelRatio(pixelRatio());
   const perf = createPerfOverlay(renderer, world);
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(52, 1, 0.12, 230);
   const sky = createSky(scene);
-  const terrain = createLand();
   const deckExits = createDeckExits(terrain.deck);
   terrain.noGroundCover = (x, z) => onCabinPlot(x, z) || terrain.beaver.occupied(x, z, .10);
   addTerrain(scene, terrain);
@@ -106,17 +123,20 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     cabin.solids.push({ minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y,
       minZ: box.min.z, maxZ: box.max.z });
   }
-  const obstacles = [...scenery.obstacles, ...home.obstacles, ...cabin.solids];
+  const obstacles = [...scenery.obstacles, ...home.obstacles, ...cabin.solids, PORCH_POT_SOLID];
+  // The map's way in from the threshold: a board beside the doorway.
+  obstacles.push(createMapBoard(T, scene, land.floorAt(MAP_SPOT.x, MAP_SPOT.z)));
   // Gate pieces fade when they obscure the player. They remain solid for movement.
   const outdoorCameraSolids = scenery.obstacles.filter(solid => solid.id !== "gate-post" && solid.id !== "gate-crossbar");
   const cameraSolids = [...outdoorCameraSolids, ...cabin.solids];
-  const cutaway = ["awning", "window_hole", "window", "wall_l", "wall_r", "door"].flatMap(name => {
+  const cabinParts = names => names.flatMap(name => {
     const group = scene.getObjectByName(`Cabin/${name}`);
-    return group ? [{
-      name, group, insideOnly: name === "awning",
-      bounds: new T.Box3().setFromObject(group).expandByScalar(0.03),
-    }] : [];
+    return group ? [{ name, group, bounds: new T.Box3().setFromObject(group).expandByScalar(0.03) }] : [];
   });
+  const cutaway = cabinParts(["window_hole", "window", "wall_l", "wall_r", "door"]);
+  // The roof (with the aerial on it and the lintel beam under it) goes whenever it comes between the camera and
+  // Klyop, indoors or out.
+  const roofParts = cabinParts(["awning", "radio_room", "plank"]);
   const cabinLedger = scene.getObjectByName("Cabin/ledger");
   const wallLeftEntry = cutaway.find(entry => entry.name === "wall_l");
   const parkour = character.parkour;
@@ -178,6 +198,7 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     character, cabin, saved, shelter, storage, text, feedback, clearAttack,
     curios: scenery.curios, handheld: touchLayout.matches, homeDoor: THRESHOLD.center,
     fishingSite: land.lakes.fishing,
+    mapSpot: { point: MAP_SPOT, label: text.swampMap.open, open: () => swampMap.open() },
     wake: (point, time) => water.wake(point.x, point.z, time),
     tuneRadio: () => scenery.setRadio?.(true),
     returnHome: () => goHome(),
@@ -191,8 +212,12 @@ async function assemble(world, text, hud, setResetFacts, assets) {
   // Neighbours in a room (stage 2 of docs/design/multiplayer.md): «Позвать соседа» on the map panel or a #room= link.
   const room = createWalkRoom({ world, scene, camera, character, floorAt: land.floorAt, storage, text, shelter,
     button: $("room"), lookButton: $("look"), placeHome: house => addNeighbourHome({ scene, ...house, data: text.economyData }) });
-  const target = new T.Vector3(), offset = new T.Vector3(), goal = new T.Vector3(), focusLook = new T.Vector3();
+  const target = new T.Vector3(), offset = new T.Vector3(), goal = new T.Vector3();
   const sight = new T.Ray(), sightHit = new T.Vector3();
+  const lockLook = new T.Vector3(), body = new T.Vector3(), lineOfSight = new T.Ray();
+  // Camera state that eases; `snap` (spawn, teleport) sets it outright.
+  let reachNow = 0, centerNow = 0, liftNow = 0, lockWeight = 0, fightWeight = 0, fightShift = 0, fightSide = 1;
+  let swimLift = 0, crampLift = 0, roofHold = 0;
   const pier = { x: PIER.x, z: PIER.z, heading: Math.PI };
   let player, previous;
   let swimDistance = 0;
@@ -209,50 +234,140 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     camera.updateProjectionMatrix();
   }
 
+  // True when the box stands between the eye and Klyop's feet, middle or head.
+  function screens(bounds, pose) {
+    return [0.3, 0.75, 1.15].some(height => {
+      body.set(pose.x, pose.y + height, pose.z).sub(camera.position);
+      const length = body.length();
+      lineOfSight.origin.copy(camera.position);
+      lineOfSight.direction.copy(body).divideScalar(length || 1);
+      return lineOfSight.intersectBox(bounds, sightHit) !== null && sightHit.distanceTo(camera.position) < length;
+    });
+  }
+
+  // A short hold after the last hit keeps the roof from flicking.
+  function clearRoof(pose, dt, snap) {
+    const hit = Math.hypot(pose.x - cabin.spawn.x, pose.z - cabin.spawn.z) < 9
+      && roofParts.some(({ bounds }) => bounds.distanceToPoint(camera.position) < 0.4 || screens(bounds, pose));
+    roofHold = hit ? 0.25 : snap ? 0 : Math.max(0, roofHold - dt);
+    for (const { group } of roofParts) group.visible = roofHold === 0;
+  }
+
   function placeCamera(pose, dt, snap) {
     const preview = room.looking;
     const inside = cabin.contains(pose.x, pose.z);
     const nearCabin = Math.hypot(pose.x - cabin.spawn.x, pose.z - cabin.spawn.z) < 5.7;
     const mobile = touchLayout.matches;
-    const reach = preview ? (mobile ? 3.35 : 2.85) : inside ? 3.72 : mobile ? 7.6 : camera.aspect < 0.8 ? 6.48 : 6.08;
+    const portrait = camera.aspect < 0.6;
+    const reachGoal = preview ? (mobile ? 3.35 : 2.85) : inside ? 3.72 : mobile ? 7.6
+      : camera.aspect < 0.8 ? 6.48 : 6.08;
     const close = snap ? 0 : T.MathUtils.clamp((3.10 - boom) / 2.45, 0, 1);
     // Phones aim above Klyop's head so he sits in the lower third and the far shore stays in view.
     // While customizing appearance (`preview`), frame his upper half cleanly above the bottom drawer.
-    const centerY = preview ? (mobile ? 0.46 : 0.74) : inside ? 0.96 - 0.22 * close : mobile ? 1.85 - 0.75 * close : 1.10 - 0.22 * close;
+    const centerGoal = preview ? (mobile ? 0.46 : 0.74) : inside ? 0.96 - 0.22 * close : mobile ? 1.85 - 0.75 * close : 1.10 - 0.22 * close;
+    const liftGoal = inside || preview ? 0 : 0.06;
+    // Through the doorway these glide instead of switching in one frame.
+    reachNow = snap ? reachGoal : damp(reachNow, reachGoal, 5, dt);
+    centerNow = snap ? centerGoal : damp(centerNow, centerGoal, 5, dt);
+    liftNow = snap ? liftGoal : damp(liftNow, liftGoal, 5, dt);
+    const reach = reachNow, centerY = centerNow;
+    // A foe at arm's length stands right behind Klyop on screen: look a little past his shoulder and from higher up.
+    const lock = expedition.focus;
+    let foe = null, foeGap = fightWeight > 0.5 ? 3.5 : 3.0;
+    if (!lock && !preview) {
+      for (const item of expedition.focusTargets()) {
+        const gap = Math.hypot(item.x - pose.x, item.z - pose.z);
+        if (gap < foeGap && Math.abs(item.y - pose.y) < 2.2) { foe = item; foeGap = gap; }
+      }
+    }
+    if (foe) {
+      const lateral = (foe.x - pose.x) * Math.cos(controls.camera.yaw) - (foe.z - pose.z) * Math.sin(controls.camera.yaw);
+      if (Math.abs(lateral) > 0.35) fightSide = Math.sign(lateral);
+    }
+    fightWeight = snap ? Number(!!foe) : damp(fightWeight, foe ? 1 : 0, 10, dt);
+    fightShift = snap ? (foe ? 0.55 * fightSide : 0) : damp(fightShift, foe ? 0.55 * fightSide : 0, 6, dt);
+    lockWeight = snap ? Number(!!lock) : damp(lockWeight, lock ? 1 : 0, 8, dt);
+    if (lock) lockLook.set(lock.x, Math.max(WATER, lock.y), lock.z);
     const solids = nearCabin ? outdoorCameraSolids : cameraSolids;
     const traceReach = (camYaw, camPitch) => {
       const ox = Math.sin(camYaw) * Math.cos(camPitch), oy = Math.sin(camPitch), oz = Math.cos(camYaw) * Math.cos(camPitch);
       const tx = pose.x - Math.sin(camYaw) * (preview ? 0 : 0.43);
       const ty = Math.max(WATER, pose.y) + centerY;
       const tz = pose.z - Math.cos(camYaw) * (preview ? 0 : 0.43);
-      let clear = reach;
-      for (let i = 0.42; i <= reach; i += 0.24) {
+      // 0: free; 1: something thin (a post, a slender trunk); 2: ground, a wall or a thick trunk.
+      const blocked = i => {
         const gx = tx + ox * i, gy = ty + oy * i, gz = tz + oz * i;
-        if (gy < land.floorAt(gx, gz) + 0.29 || solids.some(solid =>
-            overlapsSolid(solid, gx, gy - 0.15, gz, 0.19, 0.30))) {
-          clear = Math.max(0.44, i - 0.23);
-          break;
+        if (gy < land.floorAt(gx, gz) + 0.29) return 2;
+        let hit = 0;
+        for (const solid of solids) {
+          if (!overlapsSolid(solid, gx, gy - 0.15, gz, 0.19, 0.30)) continue;
+          if (!(solid.radius < 0.6)) return 2;
+          // A thin post right behind him: let the eye pass it rather than jam into his hair.
+          if (!(solid.radius < 0.25 && i < 1.3)) hit = 1;
         }
+        return hit;
+      };
+      let clear = reach, wall = reach;
+      for (let i = 0.42; i <= reach && wall === reach; i += 0.24) {
+        const hit = blocked(i);
+        if (!hit || (hit === 1 && clear < reach)) continue;
+        // Halve back to the surface, so the distance does not step along with the sampling.
+        let low = Math.max(0.42, i - 0.24), high = i;
+        for (let n = 0; n < 3; n++) {
+          const mid = (low + high) / 2;
+          if (blocked(mid) >= hit) high = mid; else low = mid;
+        }
+        const stop = Math.max(0.44, high - 0.12);
+        if (clear === reach) clear = stop;
+        if (hit === 2) wall = stop;
       }
-      return clear;
+      return { clear, wall };
     };
-    let yaw = preview ? pose.heading - 0.36 : controls.camera.yaw;
-    const pitch = preview ? 0.09 : controls.camera.pitch;
+    // Sliding sideways alone barely parts them (parallax), so the view also swings 13 degrees round Klyop. Only the view:
+    // the stick still steers by controls.camera.yaw.
+    let yaw = preview ? pose.heading - 0.36 : controls.camera.yaw + fightShift * 0.4;
+    let pitch = preview ? 0.09 : Math.min(1.0, controls.camera.pitch + 0.12 * fightWeight);
+    // Swimming puts the eye just over the water, behind decks and banks: stay higher, and higher still until clear.
+    let swimGoal = 0;
+    if (pose.swimming && !preview) {
+      const base = Math.max(0, 0.45 - pitch);
+      for (let step = 0; step <= 0.45; step += 0.15) {
+        swimGoal = Math.min(base + step, Math.max(base, 0.94 - pitch));
+        if (traceReach(yaw, pitch + swimGoal).wall >= reach * 0.85) break;
+      }
+    }
+    swimLift = snap ? swimGoal : damp(swimLift, swimGoal, 5, dt);
+    pitch += swimLift;
     let available = traceReach(yaw, pitch);
-    if (preview && available < reach - 0.35) {
+    // A wall or a trunk right behind him pushes the eye into his hair: look down over his head instead.
+    let crampGoal = 0;
+    if (!preview && !inside && !pose.swimming && available.clear < 2.2) {
+      let best = available.clear;
+      // Very close, even a lift that gains no distance is worth it: he stays below the middle of the view.
+      if (best < 1.6) crampGoal = Math.min(1.3, pitch + 0.4) - pitch;
+      for (let extra = 0.2; extra < 0.9 && best < 2.2; extra += 0.2) {
+        const { clear } = traceReach(yaw, Math.min(1.3, pitch + extra));
+        if (clear > best + 0.25) { best = clear; crampGoal = Math.min(1.3, pitch + extra) - pitch; }
+      }
+    }
+    crampLift = snap ? crampGoal : damp(crampLift, crampGoal, 6, dt);
+    if (crampLift > 0.01) available = traceReach(yaw, pitch += crampLift);
+    if (preview && available.clear < reach - 0.35) {
       for (const alt of [pose.heading + 0.36, pose.heading - 0.9, pose.heading + 0.9, pose.heading - 1.45, pose.heading + 1.45]) {
         const cand = traceReach(alt, pitch);
-        if (cand > available) { available = cand; yaw = alt; }
+        if (cand.clear > available.clear) { available = cand; yaw = alt; }
       }
     }
     target.set(pose.x - Math.sin(yaw) * (preview ? 0 : 0.43), Math.max(WATER, pose.y) + centerY,
       pose.z - Math.cos(yaw) * (preview ? 0 : 0.43));
+    target.x += Math.cos(yaw) * fightShift;
+    target.z -= Math.sin(yaw) * fightShift;
     // Focus on a target (the combat agent's G): the eye leans toward the enemy, so Klyop and it share the frame.
-    const lock = expedition.focus;
-    if (lock) target.lerp(focusLook.set(lock.x, Math.max(WATER, lock.y), lock.z), 0.3);
+    target.lerp(lockLook, 0.3 * lockWeight);
     offset.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    boom = snap || available < boom ? available : T.MathUtils.damp(boom, available, 12, dt);
-    const fov = (camera.aspect < 0.8 ? 57 : 52) + Math.max(0, 3.0 - boom) * 9;
+    boom = snap ? available.clear : followBoom(boom, available.clear, available.wall, dt);
+    // A tall phone sees barely 30 degrees sideways at 57: give it a wider lens.
+    const fov = (portrait ? 66 : camera.aspect < 0.8 ? 57 : 52) + Math.min(portrait ? 16 : 27, Math.max(0, 3.0 - boom) * 9);
     if (Math.abs(camera.fov - fov) > 0.2) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -260,15 +375,15 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     camera.position.copy(target).addScaledVector(offset, boom);
     sight.origin.copy(target);
     sight.direction.copy(offset);
-    for (const entry of cutaway) {
-      const { group, bounds, insideOnly } = entry;
-      const allow = insideOnly ? inside : nearCabin;
-      group.visible = !allow || !sight.intersectBox(bounds, sightHit) || sightHit.distanceTo(target) > boom + 0.12;
+    for (const { group, bounds } of cutaway) {
+      group.visible = !nearCabin || !(screens(bounds, pose)
+        || (sight.intersectBox(bounds, sightHit) !== null && sightHit.distanceTo(target) <= boom + 0.12));
     }
     if (cabinLedger && wallLeftEntry) cabinLedger.visible = wallLeftEntry.group.visible;
+    clearRoof(pose, dt, snap);
     // Outdoors the eye looks a little over Klyop's head: the horizon drops toward the upper third, so the sunset
     // and the far shores fit in the frame (the orbit itself stays where the controls put it).
-    if (!inside && !preview) target.y += boom * .06;
+    target.y += boom * liftNow;
     camera.lookAt(target);
     scenery.updateGate(camera.position, pose, dt, snap);
     sky.position.copy(camera.position);
@@ -311,7 +426,9 @@ async function assemble(world, text, hud, setResetFacts, assets) {
 
   const center = () => controls.center(player.heading);
   // «На причал» and R: during a sortie the board first asks whether to abandon it.
-  const resetWalk = () => { if (!expedition.modal && !leaving) expedition.leave(() => reset(pier)); };
+  const resetWalk = () => {
+    if (!expedition.modal && !leaving && !swampMap.isOpen) expedition.leave(() => reset(pier));
+  };
   const controls = createControls(canvas, buttons, resetWalk, center, touchLayout);
   $("reset").addEventListener("click", event => {
     resetWalk();
@@ -414,10 +531,13 @@ async function assemble(world, text, hud, setResetFacts, assets) {
 
   renderer.setAnimationLoop((stamp) => {
     if (document.hidden) return;
+    // Before drawing: a new ratio clears the canvas.
+    // Behind the open map nothing is drawn, so those frames say nothing about the phone.
+    if (lastFrame && !swampMap.isOpen && auto?.frame(stamp - lastFrame)) renderer.setPixelRatio(pixelRatio());
     const dt = lastFrame ? Math.min((stamp - lastFrame) / 1000, 0.12) : 0;
     lastFrame = stamp;
     elapsed += dt;
-    budget += dt;
+    budget += expedition.pace(dt);
     while (budget >= STEP) {
       previous = { ...player };
       let intent = controls.sample(stamp - (budget - STEP) * 1000);
@@ -435,9 +555,12 @@ async function assemble(world, text, hud, setResetFacts, assets) {
         intent = { ...intent, x: -0.66, z: 0, sprint: false, jump: false, jumpHeld: false,
           interact: false, attack: false, dodge: false };
       }
-      if (expedition.modal || room.modal || room.looking) intent = STILL;
+      if (expedition.modal || room.modal || room.looking || swampMap.isOpen) intent = STILL;
       else if (expedition.saving) intent = { ...STILL, interact: intent.interact };
-      intent = expedition.dashIntent(intent, player, STEP);
+      // A roll pressed just before a dialog opened must not fire behind it.
+      if (expedition.modal || room.modal || room.looking || swampMap.isOpen || expedition.saving) player.dodgeWait = 0;
+      intent = expedition.dashIntent(holdDodge(player, intent, STEP), player, STEP);
+      if (intent.dodge) player.dodgeWait = 0;
       const distance = advancePlayer(player, intent, land.floorAt, obstacles, STEP, parkour, exits,
         expedition.loaded ? (x, z) => expedition.allowMovement(x, z) : undefined);
       const suppressedContact = !!(player.traversal || player.shoreClimb || player.mantle || player.swing !== null || player.hurt !== null);
@@ -482,6 +605,7 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     controls.updateCamera(rendered.heading, dt, held ? Math.atan2(held.x - rendered.x, held.z - rendered.z) : undefined);
     placeCamera(rendered, dt, false);
     const floor = railFloor(parkour?.rail, land.floorAt(rendered.x, rendered.z), rendered.x, rendered.z);
+    rendered.busy = Boolean(expedition.fishing || expedition.modal);
     character.update(rendered, floor, dt, false, alpha, land.floorAt);
     room.update(rendered, dt);
     surfaceFX.update(dt);
@@ -507,7 +631,7 @@ async function assemble(world, text, hud, setResetFacts, assets) {
     }
     expedition.draw(player, elapsed, railDirection(player, neutral, parkour, land.floorAt, obstacles),
       !deckReady && findBankExit(player, neutral, exits, land.floorAt, obstacles), deckReady);
-    drawWorld();
+    if (!swampMap.isOpen) drawWorld();
     perf?.frame(stamp);
   });
 }

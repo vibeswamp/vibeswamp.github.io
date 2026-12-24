@@ -2,7 +2,8 @@
 // Taken from the multiplayer candidate C on 12.11.2026 at the 3D chat's request; the clicker chat owns this file,
 // the 3D page only imports it. Writes go under the clicker's Web Lock, so they never meet an open clicker tab.
 // Block: { version: 1, amber, extraDash, warehouse: { wood, resin }, receipt: { id, reward, events, result, delivered,
-// rate, croak, night, amberSeconds, floor, killCroaks, calmSeconds, start }, best, fishing, calmUntil, walkSeconds,
+// brought: { wood, resin } (what this day unloaded, for the clicker's card on the way back), rate, croak, night,
+// amberSeconds, floor, killCroaks, calmSeconds, start }, best, fishing, calmUntil, walkSeconds,
 // pads: [{ kind, hp }] }. The walls (pads) stay between days: the 3D page writes the whole list with "defense", a lost
 // night breaks the last standing one (hp 0, it stays in the list to be repaired), going home before dark breaks none.
 // Every event has a key, so a repeated call after a failed write pays nothing twice.
@@ -127,6 +128,7 @@ export function settleDay(state, id, type, { kills = 0, won = false, skipped = f
     stock[item] += type === "deposit" ? amount : -amount;
     if (!Number.isSafeInteger(stock[item]) || stock[item] < 0) throw new Error("invalid-expedition-stock");
   }
+  const brought = type === "deposit" ? { brought: Object.fromEntries(MATERIALS.map((item) => [item, (receipt.brought?.[item] || 0) + materials[item]])) } : {};
   // the walls: "defense" replaces the list; a lost night (not a trip home before dark) breaks the last standing one
   let walls = readPads(ledger);
   if (type === "defense") {
@@ -155,7 +157,7 @@ export function settleDay(state, id, type, { kills = 0, won = false, skipped = f
       amber: ledger.amber + Number(newTrophy),
       extraDash: ledger.extraDash || newTrophy,
       warehouse: stock,
-      receipt: { ...receipt, delivered, result, events },
+      receipt: { ...receipt, delivered, result, events, ...brought },
       best: record ? result : best,
       ...(walls.length || ledger.pads ? { pads: walls } : {}),
       ...(walked ? { walkSeconds: (Number.isFinite(ledger.walkSeconds) ? ledger.walkSeconds : 0) + walked } : {}),
@@ -202,6 +204,19 @@ export function openExpeditionWriter(storage, locks, data) {
       if (next.stale) throw new Error("stale-expedition");
       if (next.state !== previous) persistSave(storage, next.state, previous.t);
       return next.flies;
+    },
+    // A change outside a day's events (the pot by the porch): under the lock the day holds, or a brief one of its
+    // own; null while the clicker tab holds it. The save is written first, the caller shows the result after.
+    change(apply) {
+      if (!storage || !locks || closed) return Promise.reject(new Error("expedition-storage"));
+      const write = () => {
+        const previous = loadSave(storage, data);
+        const next = apply(previous);
+        if (next !== previous) persistSave(storage, next, previous.t);
+        return next;
+      };
+      if (release) return new Promise((resolve) => resolve(write()));
+      return locks.request(SWAMP_WRITE_LOCK, { ifAvailable: true }, (lock) => (lock ? write() : null));
     },
     finish() { release?.(); release = null; },
     close,

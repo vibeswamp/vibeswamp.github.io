@@ -1,3 +1,16 @@
+// Lanterns by the trails and the porch one: [x, z, post height in metres]. Each stands about 1.5 m off the nearest
+// trail centreline (tests/swamp-walk-world.test.mjs keeps it 1.4 m or more), so a post never stops Klyop on a path.
+export const LANTERNS = [
+  // the porch lantern, beside the sortie board and out of the spawn and board camera lines
+  [-2.4, 26.9, 1.15],
+  [-9.39, 25.88, .72], [-19.34, 15.13, .72], [-28.24, 1.07, .72], [-21.95, -11.19, .72],
+  [20.16, -4.38, .72], [29.6, -15, .72], [25.88, -25.22, .72], [17.29, -31.05, .72],
+  [-8.25, -42.97, .72], [-17.09, -30.74, .72],
+];
+// The lantern of a landmark (land.mjs LANDMARKS) as an offset from it; the radio one stands beside the hut, not in
+// front of it for someone coming up the rise trail.
+export const LANDMARK_LANTERNS = { stump: [1.56, .65], radio: [.2, 1.7] };
+
 // Places the world keeps free for the next layers of the game (owner, 13.11). Only where they are and how one gets
 // there: what they give and cost comes from the design document and expedition.mjs, never from here.
 

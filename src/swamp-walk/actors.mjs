@@ -3,6 +3,7 @@
 // left of the body at contact, so the warning sector and the hit test follow the hand (reach 1.04 m, ±0.32 rad).
 // The day worker Tolya of candidate C is not taken (no model on the site). Health and damage: combat-tuning.mjs.
 import { createTelegraph, windupClock } from "./combat-fx.mjs";
+import { armoured } from "./combat-tuning.mjs";
 
 export const P02_MODELS = Object.freeze({
   tinnik: "/swamp-walk/mvp/tinnik.glb",
@@ -140,16 +141,20 @@ function createGroundActor({
     return motor.follow(position, goal, profile.speed * dt, waypoint ? 0 : profile.windup);
   }
 
+  // Whether the blow, landing now, would catch the target.
+  function reaches(target) {
+    return distance(position, target) <= profile.reach && Math.abs(target.y - position.y) <= 0.62
+      && Math.abs(turnBy(heading(position, target) - attackYaw)) <= profile.angle
+      && attackPath(target);
+  }
+
   function update(dt, target, waypoint) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     let moved = 0, contact = false;
     const before = age;
     age += dt;
     if (mode === "attack") {
-      contact = before + 1e-9 < clock.tell && age + 1e-9 >= clock.tell
-        && distance(position, target) <= profile.reach && Math.abs(target.y - position.y) <= 0.62
-        && Math.abs(turnBy(heading(position, target) - attackYaw)) <= profile.angle
-        && attackPath(target);
+      contact = before + 1e-9 < clock.tell && age + 1e-9 >= clock.tell && reaches(target);
       if (clock.clip(age) >= end) { mode = "ready"; cooldown = profile.recover; }
     } else if (mode === "hit") {
       if (age >= animation.duration("hit")) { mode = "ready"; cooldown = 0.22; }
@@ -169,6 +174,8 @@ function createGroundActor({
   return {
     position,
     get attacking() { return mode === "attack"; },
+    // Seconds until a blow that would catch `target` lands, else null (the perfect roll).
+    impactIn(target) { return mode === "attack" && age < clock.tell && reaches(target) ? clock.tell - age : null; },
     // 0..1 while the strike winds up (the host lights the body with it), otherwise null.
     get telegraph() { return mode === "attack" && age < clock.tell ? age / clock.tell : null; },
     get defeated() { return health === 0; },
@@ -176,6 +183,8 @@ function createGroundActor({
     update,
     harm(damage) {
       if (!health || (mode === "hit" && age < rehit) || !Number.isFinite(damage) || damage <= 0) return false;
+      // Super armour (combat-tuning.mjs): deep into its strike a raider takes the damage and carries on.
+      if (armoured(tuning, mode === "attack", age, clock.tell, health, damage)) { health -= damage; return "armoured"; }
       health = Math.max(0, health - damage);
       mode = health ? "hit" : "fall";
       age = 0;

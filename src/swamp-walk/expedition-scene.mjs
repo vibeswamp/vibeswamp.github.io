@@ -3,8 +3,8 @@
 // four night waves -> dawn and the reward. Every result is written into the clicker's save under its Web Lock
 // (src/swamp/expedition-3d-save.mjs); a failed write keeps the day waiting on «Повторить сохранение».
 // The kit (board post, cache, stock crate, barricade, trap, amber) loads when the board is first used.
-// Between sorties Klyop can fish from the fishing pier; a bite comes in 6–15 s and each catch is counted in the same
-// save (recordCatch).
+// Between sorties Klyop can fish from the fishing pier; a bite comes in 6–15 s, and a fish hooked within the moment
+// is counted in the same save (fishing.mjs, recordCatch).
 // Economy of 13.11 (docs/design/economy.md): the board says what the hut still lacks and what the house gives the
 // trip (bag, wrench, lantern); walls go to the clicker's save ("defense") and stand between days; after unloading at
 // dusk the board offers «Домой до темноты».
@@ -16,20 +16,54 @@ import { THRESHOLD } from "../swamp/threshold.mjs";
 import {
   active, advanceExpedition, BAG_SIZE, BUILDS, canGoHome, canSpend, COST, defenseList, dropMaterials, fail,
   fordAllowsMovement, gather, goHome, holdAmber, load, MOST_WALLS, PADS, spend, startDay, timeLeft, unload, walls,
-  WAVE_TIMES,
 } from "./expedition.mjs";
 import { createExpeditionCombat, distance } from "./expedition-combat.mjs";
-import { DODGE } from "./combat-tuning.mjs";
+import { createPorchPot, PORCH_POT } from "./porch-pot.mjs";
+import { BUILD_CALM, DEFEAT, defeatStage, DODGE, incomingSide, SHOVE, shoveYaw, sortiePaused } from "./combat-tuning.mjs";
+import { setSoundEnabled, soundEnabled } from "./feedback.mjs";
+import { createPerfectDodge } from "./perfect-dodge.mjs";
+import { WAVES as RAID_WAVES } from "./p01-waves.mjs";
 import { createBagSlots, createSupplyVisuals } from "./expedition-art.mjs";
+import { createFishing } from "./fishing.mjs";
+import { createFishingArt } from "./fishing-art.mjs";
 import { FOREST_ACTION_TEXT } from "./forest-curios.mjs";
 import { SWIM_FLOOR, WATER } from "./land.mjs";
-import { pickWalkAction } from "./walk-hud.mjs";
+import { DODGE_BUFFER } from "./motion.mjs";
+import { createSortieHud, edgeArrow, hitSide, pickWalkAction } from "./walk-hud.mjs";
 
 const KIT = "/swamp-walk/mvp/expedition-kit.glb";
-const MARKER = "/swamp-walk/mvp/landmark-interact.webp";
+// Klyop stands still: a paused or lost sortie takes no input.
+const STILL = Object.freeze({
+  x: 0, z: 0, sprint: false, jumpHeld: false, jump: false, interact: false, attack: false, dodge: false,
+  inventory: false, focus: false,
+});
+// Set by the first sortie; until then the arrow leads to the board in the free walk too.
+const SORTIED = "vibeswamp-walk:sortied";
+const WAVE_LINES = { shore: "waveShore", deck: "waveDeck", both: "waveBoth" };
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-// A fish bites somewhere between 6 and 15 seconds after the cast (economy, 13.11).
-const BITE = { soonest: 6, latest: 15 };
+
+// The marker over the next place to go: a downward chevron in the lamp's colour with a dark edge.
+function makeChevron(ink = "#ffc675") {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext("2d");
+  g.lineCap = g.lineJoin = "round";
+  for (const [color, width] of [["rgba(30,22,10,.8)", 17], [ink, 9]]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(13, 21);
+    g.lineTo(32, 43);
+    g.lineTo(51, 21);
+    g.stroke();
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  const sprite = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+  sprite.name = "Goal marker";
+  sprite.scale.set(0.46, 0.46, 1);
+  return sprite;
+}
 
 // The lantern from the clicker: a warm glow at Klyop's side in the dusk and at night, seen from across the water.
 function makeLanternGlow() {
@@ -82,7 +116,7 @@ function makeSalvage() {
 export function addExpedition({
   scene, layout, floorAt, day, character, clearAttack, cabin, saved, shelter, storage, text, ui, feedback, curios,
   tuneRadio, returnHome, refreshNeeded, refreshShelter, canReach, homeDoor = THRESHOLD.center, handheld = false,
-  fishingSite, wake = () => {},
+  fishingSite, mapSpot, wake = () => {},
 }) {
   const copy = text.expedition;
   const worldCopy = text.sortie;
@@ -94,12 +128,31 @@ export function addExpedition({
   const group = new T.Group();
   group.name = "First Landing expedition sites";
   scene.add(group);
+  const porchPot = createPorchPot({ floorAt, writer, storage, data: text.economyData, words: text.porchPot, copy,
+    lang: document.documentElement.lang, feedback });
+  if (porchPot) group.add(porchPot.model);
+  // A ripe pot says so from over Klyop's head: walking up to it, he stands between it and the camera.
+  const ripeMark = porchPot && makeChevron("#efe7a6");
+  if (ripeMark) {
+    ripeMark.name = "Ripe pot marker";
+    ripeMark.scale.set(0.32, 0.32, 1);
+    ripeMark.visible = false;
+    group.add(ripeMark);
+  }
   let run, pendingWrite, notice = "", loading = false, armedAmber = false, served = false, lastKey = "";
   let shownBuild = false, dash = [], serial = 0, nextOperation = 0;
-  let cast, fishingHint, slotsFor = 0;
+  let lastDash = -1, inFight = false, perfectDodge = null;
+  let slotsFor = 0;
   const jumpLabel = ui.jump.textContent;
   const focusButton = ui.focus ?? document.getElementById("swalk-focus");
   const dodgeLabel = ui.dodge.textContent;
+  // A press with no roll left lights the button's edge once, so the tap is seen to have landed.
+  let blink;
+  const blinkEmpty = () => {
+    ui.dodge.dataset.empty = "";
+    clearTimeout(blink);
+    blink = setTimeout(() => { delete ui.dodge.dataset.empty; }, 220);
+  };
 
   const stamp = (point, tint, radius = 0.52) => {
     const mesh = new T.Mesh(new T.RingGeometry(radius - 0.025, radius, 24), new T.MeshBasicMaterial({
@@ -121,19 +174,8 @@ export function addExpedition({
   const lantern = makeLanternGlow();
   group.add(lantern);
   const fishingMark = fishingSite && stamp(fishingSite.action, 0x8cdbd3, .36);
-  const fishingFloat = fishingSite && new T.Mesh(new T.SphereGeometry(.045, 8, 6), new T.MeshBasicMaterial({ color: 0xffd28c }));
-  if (fishingFloat) {
-    fishingFloat.name = "Fishing float";
-    fishingFloat.scale.y = 1.5;
-    fishingFloat.visible = false;
-    group.add(fishingFloat);
-  }
-  // A small lantern sprite floats over the next place to go; it hides when Klyop is there.
-  const marker = new T.Sprite(new T.SpriteMaterial({
-    map: new T.TextureLoader().load(MARKER, texture => { texture.colorSpace = T.SRGBColorSpace; }),
-    color: 0xffffff, transparent: true, depthWrite: false,
-  }));
-  marker.scale.set(0.58, 0.58, 1);
+  // A chevron floats over the next place to go; it hides when Klyop is there.
+  const marker = makeChevron();
   group.add(marker);
   const salvage = makeSalvage();
   const home = cabin.spawn;
@@ -147,9 +189,158 @@ export function addExpedition({
     onKill({ runId }) {
       if (run?.id !== runId || run.phase !== "day" || run.build || shownBuild) return;
       shownBuild = true;
-      showBuild();
+      // offered once nothing is left to fight nearby, see step()
+      buildDue = { calm: 0 };
+    },
+    // The roll came just in time: its charge returns, the moment slows and a ring lights up.
+    onPerfect(player) {
+      if (dash[lastDash] !== undefined) dash[lastDash] = 0;
+      perfectDodge.start(player.x, player.y, player.z);
+      feedback("perfect");
     },
   });
+
+  // ---- The sortie's signs on the screen and the states that need them.
+  const world = ui.panel.closest(".swalk");
+  const hud = createSortieHud(world, ui.panel, ui.health);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  perfectDodge = createPerfectDodge({ T, scene: group, still });
+  const coarse = matchMedia("(pointer: coarse)");
+  // Fishing from the pier: the line's state (fishing.mjs) and its rod, float and splash (fishing-art.mjs).
+  const angler = fishingSite && createFishing({ copy, shelter, site: fishingSite, feedback, wake,
+    record: line => recordCatch(storage, navigator.locks, text.economyData, line),
+    available: () => Boolean(storage && navigator.locks && typeof crypto.randomUUID === "function") });
+  const fishingArt = angler && createFishingArt(T, { group, character, site: fishingSite, water: WATER,
+    panel: ui.panel, label: copy.fishCount, still });
+  // The camera that draws the screen, taken from a mesh with nothing to show: the arrows and the side of a blow need
+  // it. The water's mirror pass draws into a target and is skipped.
+  let camera = null;
+  const eye = new T.Mesh(new T.PlaneGeometry(0.01, 0.01),
+    new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  eye.frustumCulled = false;
+  eye.onBeforeRender = (renderer, _, current) => { if (renderer.getRenderTarget() === null) camera = current; };
+  group.add(eye);
+  const view = new T.Vector3();
+  // The raiders go for the hut from the ends of both ways in.
+  const ends = Object.values(day.approaches).map(list => list.at(-1));
+  const hutPoint = { x: (ends[0][0] + ends[1][0]) / 2, z: (ends[0][1] + ends[1][1]) / 2 };
+  let downed = null, buildDue = null, seenHits = 0, kitAsked = false, sortied = Boolean(saved.trophy);
+  let shove = null, shovedHits = 0;
+  try { sortied ||= Boolean(storage?.getItem(SORTIED)); } catch {}
+
+  const paused = () => sortiePaused({
+    running: active(run), map: world.hasAttribute("data-map-open"), look: world.hasAttribute("data-look-open"),
+    // Any open window holds the input (the neighbour room has its own), so the sortie waits with it.
+    dialog: ui.dialog.open || Boolean(world.querySelector("dialog[open]")),
+  });
+
+  // The step back after a blow: main.mjs moves Klyop by this intent, so solids and water rules stay where they are.
+  function stepBack(intent, p, dt) {
+    if (combat.hits !== shovedHits) {
+      shovedHits = combat.hits;
+      const yaw = still.matches ? null : shoveYaw(p, combat.hurtFrom, floorAt, WATER);
+      shove = yaw === null ? null : { yaw, left: SHOVE.time };
+      if (shove) {
+        p.moveYaw = yaw;
+        p.speed = SHOVE.speed;
+      }
+    }
+    if (!shove) return intent;
+    // A roll or a jump takes over at once.
+    if (intent.dodge || intent.jump) {
+      shove = null;
+      return intent;
+    }
+    shove.left -= dt;
+    if (shove.left <= 0) {
+      shove = null;
+      p.speed = 0;
+      return intent;
+    }
+    return { ...intent, x: Math.sin(shove.yaw), z: Math.cos(shove.yaw), strafeYaw: p.heading, sprint: false };
+  }
+
+  // The arrows at the screen's edge: the goal, the hut at dusk and at night, raiders attacking out of sight.
+  function edgeSigns(p, phase) {
+    if (!camera || downed || ui.dialog.open
+      || world.hasAttribute("data-map-open") || world.hasAttribute("data-look-open")) return [];
+    const { width, height } = hud.size;
+    const tanY = Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+    const tan = { x: tanY * camera.aspect, y: tanY };
+    const box = { width, height, top: Math.min(96, height * 0.24),
+      bottom: Math.min(coarse.matches ? 190 : 72, height * 0.4), side: 26,
+      // on a phone held sideways the thumbs' column reaches high up the right edge
+      rightSide: coarse.matches && width > height && height < 500 ? 176 : 26 };
+    const items = [];
+    const sign = (kind, x, y, z, label) => {
+      const at = edgeArrow(view.set(x, y, z).applyMatrix4(camera.matrixWorldInverse), tan, box);
+      if (at) items.push({ kind, label, ...at });
+    };
+    const night = phase === "night";
+    const wanted = phase === "free" ? !sortied
+      : night ? Boolean(load(run.bag)) && !run.discarded
+        : phase === "day" || phase === "dusk" || (phase === "dawn" && Boolean(load(run.bag) || run.bag.amber));
+    if (wanted) {
+      const goal = target(), away = distance(p, goal);
+      if (away > 1.3) sign("goal", goal.x, floorAt(goal.x, goal.z) + 1.2, goal.z, `${Math.round(away)} ${copy.meters}`);
+    }
+    if (run && (night || phase === "dusk")) sign("hut", hutPoint.x, floorAt(hutPoint.x, hutPoint.z) + 1.3, hutPoint.z, copy.base);
+    if (night) for (const threat of combat.threats()) sign("threat", threat.x, threat.y, threat.z);
+    return items;
+  }
+
+  // The defeat's result: why, what was in the bag, how many were driven off.
+  function result(reason, bag, kills) {
+    const lost = [[copy.wood, bag.wood], [copy.resin, bag.resin], [copy.amberWord, bag.amber ? 1 : 0]]
+      .filter(([, count]) => count > 0).map(([word, count]) => `${word} ${count}`).join(", ");
+    dialog(copy.lostTitle, [copy[reason], lost ? copy.lostBag.replace("{list}", lost) : copy.lostNothing,
+      copy.lostKills.replace("{n}", kills)].join("\n"), [
+      option(copy.again, begin, Boolean(pendingWrite)),
+      option(copy.toClicker, () => leave(returnHome)),
+    ]);
+  }
+
+  // Klyop is down: the hurt pose holds while the foes move on, the screen goes black, then the sortie ends under it
+  // and the result opens. The false tells main.mjs to put Klyop back while nothing is seen.
+  function fall(p, dt) {
+    downed.age += dt;
+    combat.step(run, p, { ...STILL }, dt);
+    p.hurt = Math.min(DEFEAT.hurtAge, downed.age);
+    p.swing = null;
+    if (defeatStage(downed.age) !== "done") return true;
+    const { reason, bag, kills } = downed;
+    end(reason);
+    result(reason, bag, kills);
+    return false;
+  }
+
+  function pauseMenu() {
+    if (ui.dialog.open) return;
+    const sound = document.createElement("button");
+    sound.type = "button";
+    const paint = () => {
+      sound.textContent = soundEnabled() ? copy.soundOn : copy.soundOff;
+      sound.setAttribute("aria-pressed", String(soundEnabled()));
+    };
+    sound.addEventListener("click", () => {
+      setSoundEnabled(!soundEnabled());
+      paint();
+      feedback("knock");
+    });
+    paint();
+    dialog(copy.pauseTitle, "", [option(copy.resume, () => {}), sound, option(copy.toClicker, () => leave(returnHome))],
+      undefined, null);
+  }
+  world.addEventListener("walk:pause", pauseMenu);
+
+  // A dimmed roll or focus button keeps its place and does nothing; the wrench still takes a tap, to keep it for the
+  // end of a blow.
+  for (const type of ["pointerdown", "click"]) ui.dodge.parentElement.addEventListener(type, event => {
+    const button = event.target.closest?.('[aria-disabled="true"]');
+    if (!button || (button !== ui.dodge && button !== focusButton)) return;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
 
   // The kit: models for the board, caches, stock crate, stump, amber and the two defenses.
   let kit = null, kitLoad = null, storeModel, amberModel, cacheModels = [], paintSupplies = () => {}, shelfAmber;
@@ -216,7 +407,7 @@ export function addExpedition({
     return button;
   }
 
-  function dialog(title, body, options, bag) {
+  function dialog(title, body, options, bag, close = copy.cancel) {
     ui.dialogTitle.textContent = title;
     ui.dialogBody.textContent = body;
     if (ui.supply) {
@@ -226,7 +417,7 @@ export function addExpedition({
         paintBag(bag);
       }
     }
-    ui.options.replaceChildren(...options, option(copy.cancel, () => {}));
+    ui.options.replaceChildren(...options, ...(close ? [option(close, () => {})] : []));
     if (!ui.dialog.open) ui.dialog.showModal();
   }
 
@@ -262,11 +453,14 @@ export function addExpedition({
       run = startDay({ ...context, workshop: workshop >= 0 && context.stage > workshop }, day.stops);
       run.needs = context.needs;
       shelter.stock = run.stock;
-      cast = fishingHint = undefined;
+      angler?.reset();
       nextOperation = 0;
       pendingWrite = null;
       notice = "";
       armedAmber = shownBuild = served = false;
+      downed = buildDue = shove = null;
+      sortied = true;
+      try { storage?.setItem(SORTIED, "1"); } catch {}
       dash = Array.from({ length: context.extraDash ? 2 : 1 }, () => 0);
       combat.resetHealth();
       combat.day(run, layout.fly);
@@ -360,6 +554,7 @@ export function addExpedition({
 
   function end(reason) {
     const night = run.phase === "night";
+    downed = buildDue = shove = null;
     if (reason) fail(run, reason);
     combat.clear();
     armedAmber = false;
@@ -373,10 +568,11 @@ export function addExpedition({
       combat.clear();
       writer.finish();
       run = undefined;
-      cast = fishingHint = undefined;
+      angler?.reset();
       pendingWrite = null;
       notice = "";
       dash = [];
+      downed = buildDue = shove = null;
       reset?.();
     };
     if (!active(run)) {
@@ -429,60 +625,16 @@ export function addExpedition({
     return { point, radius, face: false, extraReach: handheld ? 0.22 : 0, action: { label, use } };
   }
 
-  // Fishing (candidate C): cast from the edge of the fishing pier, stand still two seconds, the catch is saved.
-  function castLine(time) {
-    if (!storage || !navigator.locks || typeof crypto.randomUUID !== "function") {
-      fishingHint = { text: copy.storageUnavailable, until: time + 7 };
-      return;
-    }
-    cast = { id: crypto.randomUUID(), before: shelter.fish, elapsed: 0, status: "waiting",
-      biteAt: BITE.soonest + Math.random() * (BITE.latest - BITE.soonest) };
-    wake(fishingSite.cast, time);
-    feedback("knock");
-  }
-
-  async function saveCatch(time) {
-    const operation = cast;
-    operation.status = "saving";
-    try {
-      const result = await recordCatch(storage, navigator.locks, text.economyData, operation);
-      if (cast !== operation) return;
-      if (!result) {
-        operation.status = "retry";
-        fishingHint = { text: copy.busy, until: time + 7 };
-        return;
-      }
-      shelter.fish = result.count;
-      cast = undefined;
-      if (result.stale) fishingHint = { text: copy.fishingStale, until: time + 7 };
-      else {
-        wake(fishingSite.cast, time);
-        feedback("win");
-        fishingHint = { text: copy.fishingCatch.replace("{n}", result.count), until: time + 7 };
-      }
-    } catch {
-      if (cast !== operation) return;
-      operation.status = "retry";
-      fishingHint = { text: copy.saveError, until: time + 7 };
-    }
-  }
-
-  function stepFishing(player, dt, time) {
-    if (cast?.status !== "waiting") return;
-    const point = fishingSite.action;
-    if (!player.grounded || player.swimming || distance(player, point) > point.radius || Math.abs(player.y - point.y) > .32) {
-      cast = undefined;
-      fishingHint = { text: copy.fishingCancel, until: time + 7 };
-    } else {
-      cast.elapsed += dt;
-      if (cast.elapsed >= cast.biteAt) saveCatch(time);
-    }
-  }
-
   function actionAt(p, time) {
-    const candidates = [offer(homeDoor, 1.04, copy.desk, () => leave(returnHome))];
+    // The desk leaves the 3D swamp on one press: from the porch it is offered only to a Klyop who faces the door, so
+    // that walking past it to the pot never does.
+    const candidates = [{ ...offer(homeDoor, 1.04, copy.desk, () => leave(returnHome)), face: p.x > homeDoor.x }];
+    // Not in a night attack or with a foe at hand: the button would sit on top of the fight's buttons.
+    if (mapSpot && run?.phase !== "night" && !inFight) candidates.push(offer(mapSpot.point, 0.72, mapSpot.label, mapSpot.open));
     const store = (label, use) => candidates.push(offer(storePoint, 1.05, label, use));
     const blocked = (a, b) => !clearAttack(a, b, 0.63);
+    const bite = !run && angler?.action(time);
+    if (bite) return bite;
     if (pendingWrite) return { label: copy.retry, use: retry };
     if (!run || ["lost", "dawn", "home"].includes(run.phase)) {
       if (refreshNeeded()) store(copy.newProfile, refreshShelter);
@@ -525,6 +677,9 @@ export function addExpedition({
           pad.kind ? ["repair"] : ["wall", "trap"])));
       }
     }
+    // the pot competes by distance: standing at it gives its button, not the board's, which reaches as far
+    const pot = porchPot?.action(run?.phase, time);
+    if (pot) candidates.push(offer(PORCH_POT, PORCH_POT.radius, pot.label, pot.use));
     const first = pickWalkAction(p, candidates, floorAt, blocked);
     if (first) return first;
     const optional = [];
@@ -539,10 +694,9 @@ export function addExpedition({
       combat.resetHealth();
       feedback("tea");
     }));
-    if (!run && !loading && fishingSite && (!cast || cast.status === "retry")) {
-      const { action: point } = fishingSite;
-      const choice = cast ? offer(point, point.radius, copy.retry, () => saveCatch(time))
-        : offer(point, point.radius, copy.fishing, () => castLine(time));
+    const pier = !run && !loading && angler?.offer(p, time);
+    if (pier) {
+      const choice = offer(fishingSite.action, fishingSite.action.radius, pier.label, pier.use);
       choice.extraReach = 0;
       optional.push(choice);
     }
@@ -563,17 +717,16 @@ export function addExpedition({
 
   function objective(time) {
     if (notice) return notice;
-    if (cast?.status === "waiting") return copy.fishingWait;
-    if (cast?.status === "saving") return copy.fishingSaving;
-    if (fishingHint && time < fishingHint.until) return fishingHint.text;
+    const fishingHint = angler?.hint(time);
+    if (fishingHint) return fishingHint;
+    // at dusk and at night the panel is for the wave: the pot has no say there
+    if (run?.phase !== "dusk" && run?.phase !== "night" && porchPot?.hint(time)) return porchPot.hint(time);
     if (!run) return copy.free;
     if (run.phase === "lost") return copy[run.reason] ?? copy.leaveBody;
     if (run.phase === "home") return copy.homeDone;
     if (run.phase === "dawn") return copy.dawn;
     if (run.phase === "night") {
       if (load(run.bag) && !run.discarded) return copy.fordHint;
-      const next = WAVE_TIMES[run.nextWave] - run.elapsed;
-      if (run.support.radio && next > 0 && next <= 2 + run.support.radio) return copy.warning;
       return copy.night;
     }
     if (armedAmber) return `${holdLabel()} · ${Math.min(run.amberHold, Math.floor(run.amberProgress))}/${run.amberHold}`;
@@ -582,7 +735,9 @@ export function addExpedition({
   }
 
   const bagLabel = (title = true) => run && `${title ? `${copy.bag} ` : ""}${load(run.bag)}/${run.bagSize}: ${copy.wood} ${run.bag.wood}, ${copy.resin} ${run.bag.resin}${run.bag.amber ? " · ◆" : ""}`;
-  const stockLabel = () => run && `${copy.stock}: ${copy.wood} ${run.stock.wood}, ${copy.resin} ${run.stock.resin} · ${copy.base} ${run.base.hp}/${run.base.maxHp}`;
+  // While the hut has its own bar, the stock line leaves it out.
+  const stockLabel = (hut = true) => run && `${copy.stock}: ${copy.wood} ${run.stock.wood}, ${copy.resin} ${run.stock.resin}`
+    + (hut ? ` · ${copy.base} ${run.base.hp}/${run.base.maxHp}` : "");
 
   function target() {
     if (!run || ["lost", "dawn", "home"].includes(run.phase)) return storePoint;
@@ -595,13 +750,16 @@ export function addExpedition({
   }
 
   function draw(p, time, vault, bank, deckReady = false) {
+    porchPot?.update();
     const action = actionAt(p, time);
     const phase = run?.phase ?? "free";
     const seconds = Math.ceil(timeLeft(run));
     const traversal = deckReady ? worldCopy.deckReady
       : !action && (vault ? worldCopy.vaultReady : bank ? worldCopy.bankReady : "");
     const label = traversal || action?.label || "";
-    const bags = bagLabel(), stock = stockLabel();
+    const sortie = active(run);
+    const hutShown = sortie && (phase === "dusk" || phase === "night");
+    const bags = bagLabel(), stock = stockLabel(!hutShown);
     const carried = run && `${copy.recovered}: ${copy.wood} ${run.deliveredMaterials.wood}, ${copy.resin} ${run.deliveredMaterials.resin}`;
     const tally = run?.phase === "dawn" && run.flies !== undefined ? `${carried} · +${run.flies} ${copy.flies}`
       : run?.phase === "home" ? carried : "";
@@ -609,22 +767,24 @@ export function addExpedition({
     const injured = combat.hurt > 0;
     const readyDashes = dash.filter(n => n <= 0).length;
     const armed = combat.nearFoe(p) || p.swing != null;
-    const attackAvailable = Boolean(character.attack) && armed && combat.canSwing(p);
+    // A tap in the hurt window is kept for its end, so that window alone does not dim the button.
+    const attackAvailable = Boolean(character.attack) && combat.steady(p);
     const dodgeAvailable = armed && !p.swimming && !p.traversal && !p.mantle && !p.shoreClimb;
+    inFight = dodgeAvailable;
     const held = Boolean(combat.focus);
     const focusAvailable = held || (!p.swimming && combat.canFocus(p));
 
     const key = JSON.stringify([phase, seconds, hint, label, !!action, !!traversal, deckReady, combat.health, injured,
       bags, stock, tally, shelter.amber, readyDashes, attackAvailable, dodgeAvailable, p.dodgeCooldown > 0,
-      focusAvailable, held]);
+      focusAvailable, held, sortie, armed]);
     if (key !== lastKey) {
       lastKey = key;
       ui.panel.dataset.phase = phase;
       ui.panel.dataset.hit = String(injured);
       ui.phase.textContent = copy.phases[phase] + (active(run) ? ` · ${clock(seconds)}` : "");
       if (ui.objective.textContent !== hint) ui.objective.textContent = hint;
-      ui.health.textContent = "●".repeat(combat.health) + "○".repeat(combat.maxHealth - combat.health);
-      ui.health.setAttribute("aria-label", `${worldCopy.health} ${combat.health} / ${combat.maxHealth}`);
+      hud.hearts(combat.health, combat.maxHealth, `${worldCopy.health} ${combat.health} / ${combat.maxHealth}`,
+        active(run) || combat.health < combat.maxHealth);
       ui.bag.hidden = ui.stock.hidden = !run;
       ui.bag.textContent = bags ?? "";
       ui.stock.textContent = stock ?? "";
@@ -638,24 +798,25 @@ export function addExpedition({
       ui.jump.toggleAttribute("data-deck-climb", deckReady);
       ui.interact.hidden = !action;
       ui.interact.textContent = action?.label ?? "";
+      ui.interact.toggleAttribute("data-bite", angler?.status === "bite");
       ui.inventory.hidden = !run;
-      ui.attack.hidden = !attackAvailable;
-      ui.dodge.hidden = !dodgeAvailable;
+      // In a sortie the fight's buttons keep their places and only dim.
+      ui.attack.hidden = !sortie && !attackAvailable;
+      ui.attack.setAttribute("aria-disabled", String(!attackAvailable));
+      ui.attack.toggleAttribute("data-armed", armed && attackAvailable);
+      ui.dodge.hidden = !sortie && !dodgeAvailable;
+      ui.dodge.setAttribute("aria-disabled", String(!dodgeAvailable));
       // With the amber trophy there are two rolls in a row: the label says how many are ready.
       ui.dodge.textContent = active(run) && dash.length > 1 ? `${dodgeLabel} ${readyDashes}` : dodgeLabel;
       ui.dodge.toggleAttribute("data-cooling", (active(run) && !readyDashes) || p.dodgeCooldown > 0);
       if (focusButton) {
-        focusButton.hidden = !focusAvailable;
+        focusButton.hidden = !sortie && !focusAvailable;
+        focusButton.setAttribute("aria-disabled", String(!focusAvailable));
         focusButton.setAttribute("aria-pressed", String(held));
       }
     }
     if (fishingMark) fishingMark.visible = phase === "free";
-    if (fishingFloat) {
-      fishingFloat.visible = cast?.status === "waiting";
-      // the float bobs on the ripples and dips under just before the bite
-      const bite = fishingFloat.visible && cast.elapsed > cast.biteAt - .7 ? -.045 : 0;
-      if (fishingFloat.visible) fishingFloat.position.set(fishingSite.cast.x, WATER + .02 + bite + Math.sin(time * 11) * .015, fishingSite.cast.z);
-    }
+    fishingArt?.draw(time, angler, shelter, !active(run));
     lantern.visible = Boolean(run?.gear?.lantern && ["dusk", "night"].includes(phase));
     if (lantern.visible) {
       const side = (p.heading ?? 0) + Math.PI / 2;
@@ -663,8 +824,12 @@ export function addExpedition({
     }
     const goal = target();
     const goalY = floorAt(goal.x, goal.z);
-    marker.visible = phase !== "night" && distance(p, goal) > 2.2;
+    marker.visible = phase !== "night" && distance(p, goal) > 1.3;
     marker.position.set(goal.x, goalY + 1.24 + Math.sin(time * 2.2) * 0.12, goal.z);
+    if (ripeMark) {
+      ripeMark.visible = phase !== "dusk" && phase !== "night" && porchPot.ripe();
+      ripeMark.position.set(PORCH_POT.x, floorAt(PORCH_POT.x, PORCH_POT.z) + 1.5 + Math.sin(time * 2.2) * 0.07, PORCH_POT.z);
+    }
     board.material.opacity = 0.68 + 0.19 * Math.sin(time * 2.9);
     fordMark.visible = phase === "night";
     fordEntryMark.visible = Boolean(run && phase !== "lost" && load(run.bag));
@@ -684,9 +849,25 @@ export function addExpedition({
     });
     paintSupplies({ stock: run?.stock ?? shelter.stock, pads: run?.pads, phase });
     salvage.visible = Boolean(saved.trophy);
+    if (combat.hits !== seenHits) {
+      seenHits = combat.hits;
+      hud.flash(hitSide(p, combat.hurtFrom, camera?.getWorldDirection(view)), time);
+      if (!still.matches) navigator.vibrate?.(40);
+    }
+    hud.tick(time);
+    hud.hut(hutShown ? run.base.hp : null, run?.base.maxHp, copy.base, time);
+    const side = sortie && !downed ? incomingSide(run, RAID_WAVES, timeLeft(run)) : null;
+    hud.wave(side ? copy[WAVE_LINES[side]] : "");
+    hud.fade(Boolean(downed) && defeatStage(downed.age) !== "down");
+    hud.arrows(edgeSigns(p, phase));
+    // The signal post's board should stand by the lantern before the first sortie, so the kit follows the scene.
+    if (!kitAsked) {
+      kitAsked = true;
+      setTimeout(ensureKit, 300);
+    }
   }
 
-  addEventListener("pagehide", () => { serial++; cast = undefined; combat.clear(); writer.close(); }, { once: true });
+  addEventListener("pagehide", () => { serial++; angler?.reset(); combat.clear(); writer.close(); }, { once: true });
   // ?debug: the fight's state for automated checks, as window.__walkCombat and (once main.mjs made it) __walk.combat.
   if (new URLSearchParams(location.search).has("debug")) {
     window.__walkCombat = combat.debug;
@@ -703,23 +884,36 @@ export function addExpedition({
     get kitReady() { return Boolean(kit); },
     get health() { return combat.health; },
     get lastContact() { return combat.lastContact; },
-    get fishing() { return cast?.status ?? null; },
+    get fishing() { return angler?.status ?? null; },
+    // The sortie waits (map, look panel or a dialog); main.mjs may stop the input with it.
+    get paused() { return paused(); },
+    // The frame's share of game time (slow motion after a perfect roll).
+    pace: dt => perfectDodge.pace(dt),
     draw, leave, target, focusTargets: combat.focusTargets,
     // The held target for the camera ({ x, y, z } or null), see controls.updateCamera(heading, dt, focusYaw).
     get focus() { return combat.focus; },
     resetHealth: combat.resetHealth,
-    injure(p) { combat.hitPlayer(p); },
+    // The pond's own traps wait with a paused or lost sortie too.
+    injure(p) { if (!downed && !paused()) combat.hitPlayer(p); },
     allowMovement(x, z) {
       return floorAt(x, z) >= SWIM_FLOOR - .02 && fordAllowsMovement(day.fordCrossing, x, z);
     },
     // Called by main.mjs every step before Klyop moves: the focus (strafe around the target), then the roll charges.
     dashIntent(intent, p, dt) {
+      // A paused or lost sortie holds Klyop still, and the roll charges wait with it.
+      if (downed || paused()) return { ...STILL };
       if (!ui.dialog.open) intent = combat.aim(intent, p);
+      intent = stepBack(intent, p, dt);
       for (let i = 0; i < dash.length; i++) dash[i] = Math.max(0, dash[i] - dt);
+      // holdDodge has the full wait only on the step of a press. A press it can still carry to the charge gets no blink.
+      if (active(run) && p.dodgeWait === DODGE_BUFFER && Math.min(...dash) > DODGE_BUFFER) blinkEmpty();
       if (!intent.dodge || !active(run)) return intent;
       const index = dash.indexOf(0);
       if (index === -1) return { ...intent, dodge: false };
-      if (p.grounded && !p.swimming && p.y >= WATER && !p.traversal && p.dodgeCooldown <= dt) dash[index] = DODGE.recharge;
+      if (p.grounded && !p.swimming && p.y >= WATER && !p.traversal && p.dodgeCooldown <= dt) {
+        dash[index] = DODGE.recharge;
+        lastDash = index;
+      }
       return intent;
     },
     // ?debug: jump the day clock to just before a phase, so a check need not wait two minutes of daylight.
@@ -733,12 +927,21 @@ export function addExpedition({
       return true;
     },
     step(p, intent, dt, time) {
-      if (ui.dialog.open) return true;
+      if (ui.dialog.open || paused()) return true;
+      if (downed) return fall(p, dt);
       if (intent.inventory && run && !pendingWrite) dialog(copy.bag, `${bagLabel(false)}\n${stockLabel()}`, [], run.bag);
-      else if (intent.interact) actionAt(p, time)?.use();
+      else if (intent.interact) {
+        const action = actionAt(p, time);
+        // A refused sortie's line ("busy", a model that did not load) gives way to whatever the player does next:
+        // the bite and the pot speak from the same card.
+        if (action && !loading && !pendingWrite) notice = "";
+        action?.use();
+      }
       if (ui.dialog.open) return true;
       if (!active(run)) {
-        if (!run) stepFishing(p, dt, time);
+        const covered = world.hasAttribute("data-map-open") || world.hasAttribute("data-look-open")
+          || Boolean(world.querySelector("dialog[open]"));
+        if (!run && angler) intent = angler.step(p, intent, dt, time, covered);
         combat.step(null, p, intent, dt);
         return combat.health > 0 || run?.phase === "lost";
       }
@@ -755,9 +958,22 @@ export function addExpedition({
       });
       if (run.phase === "dawn") { end(); return true; }
       combat.step(run, p, intent, dt);
-      if (combat.health <= 0 || run.base.hp <= 0 || run.combatError) {
-        end(run.combatError ? "assetLost" : combat.health <= 0 ? "heroLost" : "baseLost");
+      if (run.combatError) {
+        end("assetLost");
         return false;
+      }
+      const reason = combat.health <= 0 ? "heroLost" : run.base.hp <= 0 ? "baseLost" : null;
+      if (reason) {
+        downed = { reason, age: 0, bag: { ...run.bag }, kills: run.kills };
+        armedAmber = false;
+        feedback("lose");
+      } else if (buildDue) {
+        buildDue.calm = !combat.nearFoe(p) && p.swing == null ? buildDue.calm + dt : 0;
+        if (run.build) buildDue = null;
+        else if (buildDue.calm >= BUILD_CALM) {
+          buildDue = null;
+          showBuild();
+        }
       }
       return true;
     },

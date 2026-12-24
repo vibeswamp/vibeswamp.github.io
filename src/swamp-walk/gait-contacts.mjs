@@ -150,7 +150,9 @@ export function createFootPlacement(T, rig, mesh) {
         const dy = T.MathUtils.clamp(.005 - clearance, -lowerLimit, .16);
         // In swing, only lift a penetrating sole. In support, follow the surface both ways.
         leg.target.x += dx;
-        leg.target.y += dy > 0 || state === "idle" ? dy : dy * leg.weight;
+        // Standing still the foot settles over a tenth of a second; all at once it dropped 10 cm in one frame.
+        const settle = state === "idle" ? Math.max(leg.weight, Math.min(1, stillTime / 0.1)) : leg.weight;
+        leg.target.y += dy > 0 ? dy : dy * settle;
         leg.target.z += dz;
         leg.thigh.getWorldPosition(hip);
         leg.calf.getWorldPosition(knee);

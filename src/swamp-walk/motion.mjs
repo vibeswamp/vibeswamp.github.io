@@ -3,6 +3,24 @@ import { BODY_RADIUS, advanceRailVault, railBlocks, railFloor, tryRailVault } fr
 import { BODY_HEIGHT, distanceToSolid, overlapsSolid, solidNormal } from "./collisions.mjs";
 import { advanceDeckClimb, planDeckClimb } from "./deck-climb.mjs";
 import { advanceBankExit, findBankExit } from "./shore.mjs";
+
+// On dry land a slow push walks (a run clip at that pace plays in slow motion); the gap keeps it from flickering.
+const WALK_BELOW = 1.3, RUN_ABOVE = 1.7;
+// A roll press a moment early (cooldown, recharge, just before landing) waits this long instead of vanishing.
+export const DODGE_BUFFER = 0.18;
+
+// Call before the charge check: returns the intent with `dodge` set only on the step the roll can happen, and keeps the
+// press on `player.dodgeWait` until then. The caller clears it once the roll is let through.
+export function holdDodge(player, intent, dt) {
+  // A flick's direction (intent.aimYaw) waits with the press.
+  if (intent.dodge) player.dodgeYaw = intent.dodgeYaw;
+  else if (intent.aimYaw !== undefined) player.dodgeYaw = intent.aimYaw;
+  player.dodgeWait = intent.dodge ? DODGE_BUFFER : Math.max(0, (player.dodgeWait ?? 0) - dt);
+  const ready = player.dodgeWait > 0 && !intent.jump && player.grounded && !player.swimming && player.y >= WATER
+    && !player.traversal && !player.shoreClimb && !player.mantle && player.dodgeCooldown <= dt;
+  if (ready === Boolean(intent.dodge)) return intent;
+  return ready ? { ...intent, dodge: true, dodgeYaw: player.dodgeYaw } : { ...intent, dodge: false };
+}
 import { DODGE, FOCUS } from "./combat-tuning.mjs";
 
 const MAP_LIMIT = RADIUS - 2;
@@ -42,7 +60,11 @@ export function spawnPlayer(floorAt, point = SPAWN) {
 // `allowMovement(x, z)` (the game day) can forbid ground: with planks in the bag Klyop does not swim.
 export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, exits = [], allowMovement) {
   if (player.mantle) return advanceDeckClimb(player, dt, floorAt, obstacles);
-  if (intent.jump) player.swing = null;
+  if (intent.jump) {
+    player.swing = null;
+    player.swingQueued = false;
+    player.swingBuffer = player.hitstop = 0;
+  }
   player.jumpBuffer = intent.jump ? JUMP_BUFFER : Math.max(0, player.jumpBuffer - dt);
   if (player.traversal || tryRailVault(player, intent, parkour, floorAt, obstacles)) {
     player.speed = player.jumpBuffer = player.coyote = 0;
@@ -82,7 +104,8 @@ export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, e
   player.dodgeCooldown = Math.max(0, player.dodgeCooldown - dt);
   if (intent.dodge && !intent.jump && player.grounded && !wading && player.dodgeCooldown === 0) {
     player.dodge = {
-      angle: magnitude > 0 ? Math.atan2(intent.x, intent.z) : player.heading + Math.PI,
+      angle: Number.isFinite(intent.dodgeYaw) ? intent.dodgeYaw
+        : magnitude > 0 ? Math.atan2(intent.x, intent.z) : player.heading + Math.PI,
       age: 0, guard: DODGE.guard,
     };
     // The roll starts at once in its direction (no turning on the spot first).
@@ -92,6 +115,10 @@ export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, e
     player.hitstop = 0;
   }
   if (player.dodge) {
+    // The flick off the roll button comes a few steps after the press: the roll that has just begun turns to it.
+    if (Number.isFinite(intent.aimYaw) && player.dodge.age < DODGE.aim) {
+      player.dodge.angle = player.heading = intent.aimYaw;
+    }
     player.dodge.age += dt;
     player.dodge.guard = Math.max(0, DODGE.guard - player.dodge.age);
     if (player.dodge.age >= DODGE.time || !player.grounded || intent.jump) player.dodge = null;
@@ -121,12 +148,13 @@ export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, e
   }
 
   let alignment = 1;
-  if (strafing) {
+  const strikeHeld = player.hitstop > 0 && player.swing !== null && player.grounded && !player.dodge;
+  if (strafing && !strikeHeld) {
     const face = intent.strafeYaw - player.heading;
     player.heading += clamp(Math.atan2(Math.sin(face), Math.cos(face)), -12 * dt, 12 * dt);
     const toward = (strength > 0 ? Math.atan2(intent.x, intent.z) : player.heading) - player.moveYaw;
     player.moveYaw += clamp(Math.atan2(Math.sin(toward), Math.cos(toward)), -18 * dt, 18 * dt);
-  } else if (strength > 0) {
+  } else if (strength > 0 && !strikeHeld) {
     const angle = (player.dodge?.angle ?? Math.atan2(intent.x, intent.z)) - player.heading;
     const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
     const turnRate = player.dodge ? 24 : player.grounded ? 16 : 8;
@@ -142,6 +170,7 @@ export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, e
     * alignment * (player.swing === null ? 1 : player.hitstop > 0 ? 0 : 0.35);
   const acceleration = player.dodge ? DODGE.accel : player.grounded ? (desiredSpeed > player.speed ? 23 : 31) : 9;
   player.speed += clamp(desiredSpeed - player.speed, -acceleration * dt, acceleration * dt);
+  if (strikeHeld) player.speed = 0;
   const dx = Math.sin(player.moveYaw) * player.speed * dt;
   const dz = Math.cos(player.moveYaw) * player.speed * dt;
   const stepHeight = player.grounded ? STEP_HEIGHT : 0.025;
@@ -235,14 +264,16 @@ export function advancePlayer(player, intent, floorAt, obstacles, dt, parkour, e
   if (player.grounded) player.runningJump = false;
   if (player.grounded) player.airAge = null;
   else if (player.airAge !== null) player.airAge += dt;
-  if (player.landing?.age > 0.30) player.landing = null;
+  // Kept past the end of the land clip's fade (0.22 s held + 0.15 s blend).
+  if (player.landing?.age > 0.40) player.landing = null;
   player.swimming = player.grounded && swimsAt(ground, player.swimming);
   const moving = step > 1e-7;
   if (player.swimming) player.pose = moving ? "swim" : "float";
   else if (!player.grounded) player.pose = "air";
   else if (!moving) player.pose = "idle";
   else if (strafing && player.y >= WATER) player.pose = "strafe";
-  else player.pose = player.y < WATER ? "walk" : step / dt > 4.25 ? "sprint" : "run";
+  else player.pose = player.y < WATER || step / dt < (player.pose === "walk" ? RUN_ABOVE : WALK_BELOW) ? "walk"
+    : step / dt > 4.25 ? "sprint" : "run";
   // The direction of a step relative to the facing, for the strafe clips (0 ahead, positive to the left).
   player.strafe = player.pose === "strafe"
     ? Math.atan2(Math.sin(player.moveYaw - player.heading), Math.cos(player.moveYaw - player.heading)) : null;

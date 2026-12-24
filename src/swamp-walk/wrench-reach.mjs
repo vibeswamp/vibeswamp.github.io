@@ -39,6 +39,12 @@ export function wrenchReaches(stage, player, volume) {
 // and within 60 degrees but the swing as aimed would miss, turn Klyop by at most 12 degrees - and only if the
 // turned swing really reaches.
 const AIM_LIMIT = Math.PI / 15;
+
+// Standing still with no target held, a swing that would only cut the air turns Klyop to a foe close by, at his side
+// or behind as well: a tapping player has no other way to face it.
+export function closeSwingHeading(player, near, meets) {
+  return !near || meets(player.heading) ? player.heading : Math.atan2(near.x - player.x, near.z - player.z);
+}
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 export function firstSwingHeading(player, target, reaches) {

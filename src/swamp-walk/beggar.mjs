@@ -1,4 +1,5 @@
 import { createTelegraph, windupClock } from "./combat-fx.mjs";
+import { armoured } from "./combat-tuning.mjs";
 
 const SCALE = 1.72;
 const ASSET_FLOOR = -0.435968;
@@ -201,10 +202,19 @@ export async function createBeggar({ THREE, GLTFLoader, scene, url, x, z, floorA
     return [moved ? (running ? 2 : 1) : 0, moved];
   }
 
+  // Whether the jab, landing now, would catch the player.
+  function reaches(player) {
+    return Math.abs(player.y + PLAYER_CHEST - position.y - BEGGAR_CHEST) <= 0.62
+      && arc(player.x - position.x, player.z - position.z, root.rotation.y, REACH, HALF_SWEEP)
+      && lineClear(player.x, player.z);
+  }
+
   reset();
   scene.add(root, shadow, warning.group);
   function harm(amount) {
     if (!health || (mode === "hit" && age < rehit)) return false;
+    // Super armour (combat-tuning.mjs): deep into the jab the beggar takes the damage and carries on.
+    if (armoured(tuning, mode === "attack", age, clock.tell, health, amount)) { health -= amount; return "armoured"; }
     interrupted = mode === "attack" ? { time: clock.clip(age), weight: attackWeight(clock.clip(age)) } : null;
     health = Math.max(0, health - amount);
     mode = health ? "hit" : "fall";
@@ -217,6 +227,8 @@ export async function createBeggar({ THREE, GLTFLoader, scene, url, x, z, floorA
     get attacking() { return mode === "attack"; },
     // 0..1 while the strike winds up (the host lights the body with it), otherwise null.
     get telegraph() { return mode === "attack" && age < clock.tell ? age / clock.tell : null; },
+    // Seconds until a blow that would land on the player where they stand; null if none is coming.
+    impactIn(player) { return mode === "attack" && age < clock.tell && reaches(player) ? clock.tell - age : null; },
     get defeated() { return health === 0; },
     get gone() { return mode === "fall" && age >= FALL_TIME; },
     update(dt, player, waypoint) {
@@ -225,10 +237,7 @@ export async function createBeggar({ THREE, GLTFLoader, scene, url, x, z, floorA
       const previous = age;
       age += dt;
       if (mode === "attack") {
-        contact = previous < clock.tell && age >= clock.tell
-          && Math.abs(player.y + PLAYER_CHEST - position.y - BEGGAR_CHEST) <= 0.62
-          && arc(player.x - position.x, player.z - position.z, root.rotation.y, REACH, HALF_SWEEP)
-          && lineClear(player.x, player.z);
+        contact = previous < clock.tell && age >= clock.tell && reaches(player);
         if (clock.clip(age) >= attackEnd) { mode = "ready"; cooldown = RECOVERY; }
       } else if (mode === "hit") {
         if (age >= hitEnd) { mode = "ready"; cooldown = RECOVERY; }

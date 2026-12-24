@@ -7,7 +7,9 @@ import * as T from "./vendor/three.mjs";
 import { addCharacter } from "./character.mjs";
 import { createRoomDialog } from "./room-ui.mjs";
 import { createLookPanel } from "./look-ui.mjs";
-import { decodeLook, encodeLook, readLook, writeLook } from "./klyop-look.mjs";
+import { decodeLook, encodeLook, readLook, wornLook, writeLook } from "./klyop-look.mjs";
+import { rankOf } from "../swamp/engine.mjs";
+import { readSaveText } from "../swamp/save.mjs";
 
 export const PROFILE_KEY = "vibeswamp-klyop-profile:v1";
 export const POUCH_COLORS = Object.freeze({ copper: "#e8a65c", moss: "#94bf67", blue: "#76c5e4" });
@@ -36,8 +38,14 @@ export function createWalkRoom({ world, scene, camera, character, floorAt, stora
   const copy = text.room;
   if (!copy || !button) return { update() {}, get modal() { return false; }, get looking() { return false; } };
   let profile = null, client = null, room = null, opening = null, lastLabel = "";
+  // The chosen look is kept as it is; a rank hat above the clicker's rank is simply not worn.
+  const readRank = () => {
+    try { return rankOf(Math.max(0, Number(JSON.parse(readSaveText(storage) ?? "null")?.total) || 0)); }
+    catch { return 0; }
+  };
   let look = readLook(storage);
-  character.setLook(look);
+  const worn = () => wornLook(look, readRank());
+  character.setLook(worn());
   try { profile = parseProfile(JSON.parse(storage?.getItem(PROFILE_KEY) ?? "null")); } catch {}
   if (profile) character.setPouchColor(POUCH_COLORS[profile.color]);
   const peers = new Map();
@@ -118,11 +126,14 @@ export function createWalkRoom({ world, scene, camera, character, floorAt, stora
     button: lookButton,
     copy,
     colors: POUCH_COLORS,
-    initialLook: look,
+    initialLook: worn(),
+    rankNames: text.rankNames,
+    readRank,
     initialColor: profile?.color ?? "copper",
-    onChange(next) {
-      look = writeLook(storage, next);
-      character.setLook(look);
+    onChange(next, changed) {
+      // The panel shows a hat not yet earned as none: only a tap on a hat replaces the stored one.
+      look = writeLook(storage, changed === "hat" ? next : { ...next, hat: look.hat });
+      character.setLook(worn());
     },
     onColorChange(color) {
       character.setPouchColor(POUCH_COLORS[color]);
@@ -132,7 +143,7 @@ export function createWalkRoom({ world, scene, camera, character, floorAt, stora
     },
     onToggle(isOpen) {
       if (isOpen) return;
-      room?.setAppearance({ color: profile?.color ?? "copper", hat: encodeLook(look) });
+      room?.setAppearance({ color: profile?.color ?? "copper", hat: encodeLook(worn()) });
       if (lookFromRoom) {
         lookFromRoom = false;
         dialog.resume();
@@ -259,7 +270,7 @@ export function createWalkRoom({ world, scene, camera, character, floorAt, stora
   function remember(next) {
     profile = next;
     character.setPouchColor(POUCH_COLORS[next.color]);
-    lookUi.setState(look, next.color);
+    lookUi.setState(worn(), next.color);
     try { storage?.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { dialog.setStatus(copy.noStorage); }
   }
 
@@ -288,7 +299,7 @@ export function createWalkRoom({ world, scene, camera, character, floorAt, stora
     history.replaceState(null, "", `${location.pathname}${location.search}#room=${code}`);
     room = client.joinRoom({
       code, build: BUILD, house: house(),
-      profile: { nick: next.nick, color: next.color, hat: encodeLook(look) },
+      profile: { nick: next.nick, color: next.color, hat: encodeLook(worn()) },
       onEvent: event => {
         if (event.type === "emote") {
           const now = performance.now();

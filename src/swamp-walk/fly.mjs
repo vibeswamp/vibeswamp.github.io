@@ -1,4 +1,5 @@
 import { createLane, createTelegraph, windupClock } from "./combat-fx.mjs";
+import { armoured } from "./combat-tuning.mjs";
 
 const SCALE = 1.68;
 const HOVER_HEIGHT = 0.94;
@@ -60,14 +61,15 @@ function groundShadow(THREE) {
 }
 
 // `boss` (combat-tuning.mjs BOSS) makes the angry Fly: bigger, a charge along a lane, a second phase at half health.
+// `midge` (MIDGE) makes a small one with no smash, only a short dash; `mayDash` lets the flock take turns.
 export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, onHit, canReach, model, raid = false, hits = 3,
-  tuning = {}, boss = null }) {
-  const big = boss?.scale ?? 1;
-  // The boss hovers as low as a Fly, so the wrench still reaches its body.
+  tuning = {}, boss = null, midge = null, mayDash = null }) {
+  const form = boss ?? midge, big = form?.scale ?? 1;
+  // The boss and the midges hover as high as a Fly, so the wrench still reaches their bodies.
   const hover = HOVER_HEIGHT;
   const reach = ATTACK_REACH * big, windupRange = WINDUP_RANGE * big;
-  const aggro = boss?.aggro ?? AGGRO_RADIUS, leashRadius = boss?.leash ?? LEASH_RADIUS;
-  const charge = boss?.charge ?? null, rage = boss?.rage ?? null;
+  const aggro = form?.aggro ?? AGGRO_RADIUS, leashRadius = form?.leash ?? LEASH_RADIUS;
+  const charge = form?.charge ?? null, rage = boss?.rage ?? null;
   const rehit = tuning.rehit ?? 0.14;
   // The placard smash: its windup is stretched to `tell` seconds (combat-tuning.mjs) so it can be read and dodged.
   const clock = windupClock(IMPACT, tuning.tell ?? IMPACT);
@@ -174,15 +176,15 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
     const distance = Math.hypot(dx, dz);
     const fromHome = Math.hypot(player.x - x, player.z - z);
     const tracking = !waypoint && (raid || fromHome <= aggro)
-      && Math.abs(player.y + PLAYER_CHEST - position.y) <= 1.55 + (big - 1);
-    if (charge && tracking && chargeCooldown <= 0) {
+      && Math.abs(player.y + PLAYER_CHEST - position.y) <= 1.55 + Math.max(0, big - 1);
+    if (charge && tracking && chargeCooldown <= 0 && (!mayDash || mayDash())) {
       if (distance >= charge.min && distance <= charge.max && clearTo(player.x, player.z, player.y)) {
         aimCharge(dx, dz);
         return 0;
       }
       // Too close for a charge: back off facing Klyop to make room for it; blocked - try again a second later.
       if (distance < charge.min) {
-        const back = (boss.chase ?? CHASE_SPEED) * dt, gap = distance || 1;
+        const back = (form.chase ?? CHASE_SPEED) * dt, gap = distance || 1;
         const nx = position.x - dx / gap * back, nz = position.z - dz / gap * back;
         root.rotation.y = facing(dx, dz);
         if (clearTo(nx, nz, floorAt(nx, nz) + hover - OBSTACLE_BASE_OFFSET)) {
@@ -193,7 +195,7 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
         chargeCooldown = 1;
       }
     }
-    if (tracking && distance <= windupRange + 1e-6 && cooldown <= 0 && clearTo(player.x, player.z, player.y)) {
+    if (!midge && tracking && distance <= windupRange + 1e-6 && cooldown <= 0 && clearTo(player.x, player.z, player.y)) {
       if (distance > 0.001) root.rotation.y = facing(dx, dz);
       warning.aim(position.x, position.z, root.rotation.y);
       mode = "attack";
@@ -205,8 +207,8 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
     const targetZ = waypoint?.z ?? (tracking ? z + (player.z - z) * leash : z);
     const tx = targetX - position.x, tz = targetZ - position.z;
     const remaining = Math.hypot(tx, tz);
-    const speed = (boss?.chase ?? CHASE_SPEED) * (enraged() ? rage.chase : 1);
-    const clearance = tracking ? Math.max(0, distance - windupRange) : remaining;
+    const speed = (form?.chase ?? CHASE_SPEED) * (enraged() ? rage.chase : 1);
+    const clearance = tracking ? Math.max(0, distance - (midge?.standoff ?? windupRange)) : remaining;
     const step = Math.min(remaining, clearance, speed * dt);
     if (remaining > 0.001) {
       const angle = facing(tx, tz) - root.rotation.y;
@@ -256,11 +258,31 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
     return contact;
   }
 
+  // Whether the smash, landing now, would catch him where he stands.
+  function reaches(player) {
+    return Math.abs(player.y + PLAYER_CHEST - position.y) <= ATTACK_HEIGHT * big
+      && withinArc(player.x - position.x, player.z - position.z, root.rotation.y, reach, ATTACK_HALF_ANGLE)
+      && clearTo(player.x, player.z, player.y);
+  }
+
+  // Seconds until a charge under way reaches him, if its lane runs through where he stands.
+  function dashIn(player) {
+    const dx = player.x - position.x, dz = player.z - position.z, wide = charge.width / 2 + 0.3;
+    const along = dx * Math.sin(chargeYaw) + dz * Math.cos(chargeYaw);
+    const across = dx * Math.cos(chargeYaw) - dz * Math.sin(chargeYaw);
+    if (chargeHit || Math.abs(across) > wide || along < -wide || along > chargeLeft + wide
+        || Math.abs(player.y + PLAYER_CHEST - position.y) > 1.3) return null;
+    return Math.max(0, chargeTell() - age) + Math.max(0, along - wide) / charge.speed;
+  }
+
   reset();
   scene.add(root, shadow, warning.group);
   if (lane) scene.add(lane.group);
   function harm(amount) {
     if (!health || (mode === "hit" && age < rehit)) return false;
+    // Super armour (combat-tuning.mjs; the boss has none, it has its own shrug): deep into the smash the Fly
+    // takes the damage and carries on.
+    if (armoured(tuning, mode === "attack", age, clock.tell, health, amount)) { health -= amount; return "armoured"; }
     // A charging boss does not flinch: the blow counts, the charge goes on. Otherwise it shrugs off every other
     // blow (except while winding up a smash), so single swings cannot keep it reeling.
     const shrug = boss && mode !== "attack" && mode !== "charge" && shrugged++ % 2 === 0;
@@ -279,6 +301,11 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
   return {
     position,
     get attacking() { return mode === "attack"; },
+    // Seconds until a smash or a charge that would catch `player` lands, else null (the perfect roll).
+    impactIn(player) {
+      if (mode === "charge") return dashIn(player);
+      return mode === "attack" && age < clock.tell && reaches(player) ? clock.tell - age : null;
+    },
     // 0..1 while the strike winds up (the host lights the body with it), otherwise null.
     get telegraph() {
       if (mode === "charge" && age < chargeTell()) return age / chargeTell();
@@ -287,6 +314,8 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
     // The boss: which part of the fight (1, or 2 below half health) and whether it is charging now.
     get phase() { return enraged() ? 2 : 1; },
     get charging() { return mode === "charge"; },
+    // Aiming, flying along the lane or catching its breath: a midge's turn is not over until this ends.
+    get dashing() { return mode === "charge" || mode === "recover"; },
     get health() { return health; },
     get defeated() { return health === 0; },
     get gone() { return mode === "fall" && age >= FALL_TIME; },
@@ -296,10 +325,7 @@ export async function createFly({ THREE, GLTFLoader, scene, url, x, z, floorAt, 
       const before = age;
       age += dt;
       if (mode === "attack") {
-        contact = before < clock.tell && age >= clock.tell
-          && Math.abs(player.y + PLAYER_CHEST - position.y) <= ATTACK_HEIGHT * big
-          && withinArc(player.x - position.x, player.z - position.z, root.rotation.y, reach, ATTACK_HALF_ANGLE)
-          && clearTo(player.x, player.z, player.y);
+        contact = before < clock.tell && age >= clock.tell && reaches(player);
         if (clock.clip(age) >= attackEnd) {
           mode = "ready";
           cooldown = RECOVERY;

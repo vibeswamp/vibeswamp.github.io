@@ -1,8 +1,8 @@
 import { MAP_EXTENT, RETURN_PASSAGE, WATER_EXITS, WORLD_LIMIT } from "./land.mjs";
 
-export function mapProjection(size) {
+export function mapProjection(size, extent = MAP_EXTENT) {
   const half = size / 2;
-  const coordinate = value => half + value * half / MAP_EXTENT;
+  const coordinate = value => half + value * half / extent;
   return {
     coordinate,
     player(x, z) {
@@ -13,16 +13,17 @@ export function mapProjection(size) {
   };
 }
 
-export function drawWorldGeography(ctx, land, coordinate) {
+// The colours are the minimap's (dark ground); the swamp map on paper passes pencil ones.
+export function drawWorldGeography(ctx, land, coordinate, { limit = "#aaa98070", exit = "#d7bf82" } = {}) {
   ctx.save();
-  ctx.strokeStyle = "#aaa98070";
+  ctx.strokeStyle = limit;
   ctx.lineWidth = .8;
   ctx.setLineDash([1.8, 3.3]);
   const edge = coordinate(-WORLD_LIMIT);
   const width = coordinate(WORLD_LIMIT) - edge;
   ctx.strokeRect(edge, edge, width, width);
   ctx.setLineDash([]);
-  ctx.strokeStyle = "#d7bf82";
+  ctx.strokeStyle = exit;
   ctx.lineWidth = 1.4;
   for (const { points } of WATER_EXITS) {
     const [x, z] = points[1];

@@ -3,7 +3,7 @@ const COPY = {
     phases: ["Подключаем движок 3D", "Скачиваем стартовые файлы", "Собираем сцену", "Подключаем управление"],
     files: { character: "Клёпа", motion: "Анимации", land: "Локация", textures: "Текстуры" },
     elapsed: "Прошло", skipped: "Пропущено", megabytes: "МБ",
-    map: "Карта", retry: "Повторить загрузку", reset: "Сбросить открытия 3D",
+    map: "Карта", pause: "Пауза", retry: "Повторить загрузку", reset: "Сбросить открытия 3D",
     confirm: "Сбросить открытия и трофей «Первого причала»?",
     resetDone: "Открытия 3D сброшены.", resetFailed: "Браузер не разрешил сбросить открытия.",
     player: "Клёпа", objective: "Цель вылазки",
@@ -12,7 +12,7 @@ const COPY = {
     phases: ["Підключаємо рушій 3D", "Завантажуємо стартові файли", "Збираємо сцену", "Підключаємо керування"],
     files: { character: "Кльопа", motion: "Анімації", land: "Локація", textures: "Текстури" },
     elapsed: "Минуло", skipped: "Пропущено", megabytes: "МБ",
-    map: "Карта", retry: "Повторити завантаження", reset: "Скинути відкриття 3D",
+    map: "Карта", pause: "Пауза", retry: "Повторити завантаження", reset: "Скинути відкриття 3D",
     confirm: "Скинути відкриття й трофей «Першого причалу»?",
     resetDone: "Відкриття 3D скинуто.", resetFailed: "Браузер не дозволив скинути відкриття.",
     player: "Кльопа", objective: "Мета вилазки",
@@ -21,7 +21,7 @@ const COPY = {
     phases: ["Starting the 3D engine", "Downloading startup files", "Assembling the scene", "Setting up controls"],
     files: { character: "Klyop", motion: "Animations", land: "Location", textures: "Textures" },
     elapsed: "Elapsed", skipped: "Skipped", megabytes: "MB",
-    map: "Map", retry: "Try loading again", reset: "Reset 3D discoveries",
+    map: "Map", pause: "Pause", retry: "Try loading again", reset: "Reset 3D discoveries",
     confirm: "Reset your First Landing discoveries and trophy?",
     resetDone: "3D discoveries reset.", resetFailed: "The browser blocked the reset.",
     player: "Klyop", objective: "Sortie objective",
@@ -120,6 +120,11 @@ export function createWalkHud(world, text, { resetFacts } = {}) {
   tools.append(...map.children);
   if (lookButton) mapBar.append(lookButton);
   mapBar.append(mapButton);
+  // The pause menu itself belongs to the sortie (expedition-scene.mjs); this button only asks for it.
+  const pauseButton = button("walk-map-toggle walk-pause-toggle", copy.pause);
+  pauseButton.id = "swalk-pause";
+  pauseButton.addEventListener("click", () => world.dispatchEvent(new CustomEvent("walk:pause")));
+  mapBar.append(pauseButton);
   const legend = make("ul", "walk-map-legend");
   const labels = [["▲", copy.player], ["⚑", copy.objective], ["●", text.places.stump[0]],
     ["■", text.places.beaver[0]], ["◆", text.places.radio[0]]];
@@ -272,4 +277,138 @@ export function drawWalkMarkers(ctx, loc, landmarks, discovered, target, player,
   ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(-4.3, -4.2); ctx.lineTo(4.3, -4.2); ctx.closePath();
   ctx.fillStyle = "#fff7d7"; ctx.strokeStyle = "#15251e"; ctx.lineWidth = 2.2;
   ctx.stroke(); ctx.fill(); ctx.restore();
+}
+
+// The sortie's signs over the canvas: the hut's bar and the wave line in the card, hearts, the arrows at the screen's
+// edge, the red flash of a blow and the fade of a defeat. Plain DOM; expedition-scene.mjs decides what to show.
+
+// Where an arrow goes for a thing the camera does not see. `view` is its point in camera space (x right, y up, -z
+// forward), `tan` the tangents of half the horizontal and vertical field of view, `box` the canvas size and the strips
+// an arrow keeps out of. Returns { x, y, angle } in canvas pixels, or null while the thing is on screen.
+export function edgeArrow(view, tan, { width, height, top = 0, bottom = 0, side = 0, rightSide = side }) {
+  const left = side, right = width - rightSide, low = height - bottom;
+  const cx = width / 2, cy = (top + low) / 2;
+  const ahead = -view.z;
+  let dx, dy;
+  if (ahead > 0.1) {
+    const x = (view.x / (ahead * tan.x) + 1) / 2 * width, y = (1 - view.y / (ahead * tan.y)) / 2 * height;
+    if (x >= 0 && x <= width && y >= 0 && y <= height) return null;
+    dx = x - cx;
+    dy = y - cy;
+  } else {
+    // behind the camera: the side it is on, and the lower edge the more it is behind
+    dx = view.x;
+    dy = Math.max(0, view.z);
+  }
+  if (!dx && !dy) dy = 1;
+  const reach = Math.min(dx > 0 ? (right - cx) / dx : dx < 0 ? (left - cx) / dx : Infinity,
+    dy > 0 ? (low - cy) / dy : dy < 0 ? (top - cy) / dy : Infinity);
+  return { x: cx + dx * reach, y: cy + dy * reach, angle: Math.atan2(dy, dx) };
+}
+
+// The screen side a blow came from, as the player sees it: "top" is ahead of the camera. Without a source, all round.
+export function hitSide(player, from, forward) {
+  if (!from || !forward) return "all";
+  const dx = from.x - player.x, dz = from.z - player.z;
+  const length = Math.hypot(forward.x, forward.z) || 1;
+  const fx = forward.x / length, fz = forward.z / length;
+  const ahead = dx * fx + dz * fz, right = dz * fx - dx * fz;
+  if (Math.abs(right) > Math.abs(ahead)) return right > 0 ? "right" : "left";
+  return ahead >= 0 ? "top" : "bottom";
+}
+
+const HEART = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.3 2.2 8.5C.4 6.7.4 3.9 2.1 2.4 3.7 1 6.1 1.2 7.5 2.9l.5.6.5-.6c1.4-1.7 3.8-1.9 5.4-.5 1.7 1.5 1.7 4.3-.1 6.1z"/></svg>';
+const FLASH = 0.25, HUT_FLASH = 0.6;
+
+export function createSortieHud(world, panel, health) {
+  const doc = world.ownerDocument;
+  const make = (tag, className) => {
+    const element = doc.createElement(tag);
+    element.className = className;
+    return element;
+  };
+  const canvas = world.querySelector("#swalk-view");
+  // Right after the canvas, so that the card and the buttons stay above the arrows and the red edge.
+  const vignette = make("div", "walk-vignette"), edges = make("div", "walk-edges"), fade = make("div", "walk-fade");
+  vignette.setAttribute("aria-hidden", "true");
+  edges.setAttribute("aria-hidden", "true");
+  fade.setAttribute("aria-hidden", "true");
+  canvas.after(vignette, edges);
+  world.append(fade);
+
+  const wave = make("p", "walk-wave");
+  wave.setAttribute("role", "status");
+  wave.hidden = true;
+  const hut = make("div", "walk-hut");
+  const hutName = make("span", "walk-hut-name"), meter = make("span", "walk-hut-meter"), fill = make("i", "");
+  const hutValue = make("span", "walk-hut-value");
+  meter.append(fill);
+  hut.append(hutName, meter, hutValue);
+  hut.hidden = true;
+  panel.querySelector("#swalk-objective").before(wave, hut);
+
+  let hutHp = null, hutUntil = 0, flashUntil = 0, waveText = "";
+  const arrows = [];
+  return {
+    hearts(left, max, label, show = true) {
+      health.hidden = !show;
+      if (health.childElementCount !== max) {
+        health.innerHTML = HEART.repeat(max);
+        health.setAttribute("role", "img");
+      }
+      [...health.children].forEach((heart, index) => heart.toggleAttribute("data-full", index < left));
+      health.setAttribute("aria-label", label);
+    },
+    // hp null hides the bar; a drop since the last call makes it flash.
+    hut(hp, max, name, time) {
+      if (hp == null) {
+        hut.hidden = true;
+        hutHp = null;
+        hutUntil = 0;
+        return;
+      }
+      if (hutHp != null && hp < hutHp) hutUntil = time + HUT_FLASH;
+      if (hp !== hutHp || hut.hidden) {
+        hutName.textContent = name;
+        hutValue.textContent = `${hp}/${max}`;
+        fill.style.width = `${Math.max(0, Math.min(1, hp / max)) * 100}%`;
+      }
+      hutHp = hp;
+      hut.hidden = false;
+      hut.toggleAttribute("data-hit", time < hutUntil);
+    },
+    wave(text) {
+      if (text === waveText) return;
+      waveText = text;
+      wave.textContent = text;
+      wave.hidden = !text;
+    },
+    flash(side, time) {
+      vignette.dataset.side = side;
+      flashUntil = time + FLASH;
+    },
+    tick(time) {
+      if (vignette.dataset.side && time >= flashUntil) delete vignette.dataset.side;
+    },
+    fade(on) { fade.toggleAttribute("data-on", on); },
+    // Each item: { kind: "goal" | "hut" | "threat", x, y, angle, label? }.
+    arrows(items) {
+      while (arrows.length < items.length) {
+        const element = make("span", "walk-edge");
+        element.append(make("i", ""), make("b", ""));
+        edges.append(element);
+        arrows.push(element);
+      }
+      arrows.forEach((element, index) => {
+        const item = items[index];
+        element.hidden = !item;
+        if (!item) return;
+        element.dataset.kind = item.kind;
+        element.style.transform = `translate(${Math.round(item.x)}px, ${Math.round(item.y)}px)`;
+        element.firstElementChild.style.transform = `rotate(${item.angle.toFixed(2)}rad)`;
+        element.lastElementChild.textContent = item.label ?? "";
+      });
+    },
+    get size() { return { width: canvas.clientWidth, height: canvas.clientHeight }; },
+  };
 }
