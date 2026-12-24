@@ -8,7 +8,7 @@
     "uk": "Власна гра, Godot",
     "ru": "Собственная игра, Godot"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
@@ -19,48 +19,61 @@
   "details": {
     "en": [
       "Third-person view. The world runs on its own cellular automaton: powder, liquids, fire and 34 reactions, with materials described in data files. You throw and spill flasks, and creatures react to the chemistry too.",
-      "A technical first stage is done and passes its automatic checks. The next idea is a 3D arena against other players, and later a big world of self-taught mages and bosses."
+      "The game changed a lot in December. There is now a trial chapter of about ten minutes: a path, three caches, the Copper Elder and then a giant. The mage heroine learns two elements, water and fire.",
+      "She has a base to set out from, and the things she finds must be identified first. The picture is now pixelated. All of this is a fresh rework that we are still checking."
     ],
     "uk": [
       "Вигляд від третьої особи. Світ живе на власному клітинному автоматі: порошок, рідини, вогонь і 34 реакції, а матеріали описані у файлах даних. Ви кидаєте й розливаєте колби, і на хімію реагують навіть тварини.",
-      "Технічний перший етап готовий і проходить автоматичні перевірки. Далі в задумі 3D-арена проти інших гравців, а згодом великий світ магів-самоуків і босів."
+      "У грудні гра дуже змінилася. З'явився пробний розділ приблизно на десять хвилин: стежка, три схованки, Мідний староста, а за ним велетень. Героїня-маг учиться двох стихій, води й вогню.",
+      "У неї є база, звідки вона вирушає на вилазки, а знайдені речі треба спершу розпізнати. Картинка тепер піксельна. Усе це свіжа переробка, і ми її ще перевіряємо."
     ],
     "ru": [
       "Вид от третьего лица. Мир живёт на собственном клеточном автомате: порошок, жидкости, огонь и 34 реакции, а материалы описаны в файлах данных. Вы бросаете и разливаете колбы, и на химию реагируют даже звери.",
-      "Технический первый этап готов и проходит автоматические проверки. Дальше в задумке 3D-арена против других игроков, а позже большой мир магов-самоучек и боссов."
+      "В декабре игра сильно изменилась. Появилась пробная глава примерно на десять минут: тропа, три тайника, Медный староста, а за ним великан. Героиня-маг учится двум стихиям, воде и огню.",
+      "У неё есть база, откуда она уходит на вылазки, а найденные вещи надо сначала опознать. Картинка теперь пиксельная. Всё это свежая переделка, и мы её ещё проверяем."
     ]
   },
   "gallery": [
     {
-      "file": "assets/kattila/meadow.jpg",
+      "file": "assets/kattila/20-title.jpg",
       "caption": {
-        "en": "The meadow at the start, with the cave ahead.",
-        "uk": "Луг на старті, попереду печера.",
-        "ru": "Луг на старте, впереди пещера."
+        "en": "The main menu.",
+        "uk": "Головне меню.",
+        "ru": "Главное меню."
       }
     },
     {
-      "file": "assets/kattila/rainstorm.jpg",
+      "file": "assets/kattila/26-hill.jpg",
       "caption": {
-        "en": "A rainstorm on the earlier blocky terrain.",
-        "uk": "Злива на ранішій кубічній місцевості.",
-        "ru": "Ливень на более ранней кубической местности."
+        "en": "A hill with a clay pot and brick ruins.",
+        "uk": "Пагорб із глиняним горщиком і цегляними руїнами.",
+        "ru": "Холм с глиняным горшком и кирпичными руинами."
+      }
+    },
+    {
+      "file": "assets/kattila/21-game.jpg",
+      "caption": {
+        "en": "The heroine on the path.",
+        "uk": "Героїня на стежці.",
+        "ru": "Героиня на тропе."
+      }
+    },
+    {
+      "file": "assets/kattila/24-base.jpg",
+      "caption": {
+        "en": "The base where sorties begin.",
+        "uk": "База, з якої починаються вилазки.",
+        "ru": "База, с которой начинаются вылазки."
+      }
+    },
+    {
+      "file": "assets/kattila/25-bag.jpg",
+      "caption": {
+        "en": "The bag with finds.",
+        "uk": "Сумка зі знахідками.",
+        "ru": "Сумка с находками."
       }
     }
   ],
-  "image": "assets/kattila/meadow.jpg",
-  "titlecard": {
-    "style": "kattila",
-    "lines": [
-      "KATTILA"
-    ],
-    "rule": true,
-    "sub": "Chemical sandbox roguelike",
-    "tag": {
-      "en": "Powder pours, liquids flow, everything burns and reacts, and you die of your own cleverness.",
-      "uk": "Порошок сиплеться, рідини течуть, усе горить і реагує, а ви гинете від власної кмітливості.",
-      "ru": "Порошок сыплется, жидкости текут, всё горит и реагирует, а вы погибаете от собственной сообразительности."
-    },
-    "bg": "assets/kattila/meadow.jpg"
-  }
+  "image": "assets/kattila/26-hill.jpg"
 }

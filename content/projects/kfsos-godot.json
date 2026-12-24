@@ -8,34 +8,135 @@
     "uk": "Власна гра, Godot",
     "ru": "Собственная игра, Godot"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
-    "en": "KFSOS as a standalone third-person survival game. That is where the project began: first on Godot, then on Unreal, and then the idea moved to Minecraft to find players and test the concept.",
-    "uk": "KFSOS як окрема гра на виживання від третьої особи. З цього проєкт і почався: спершу на Godot, потім на Unreal, а потім ідея переїхала в Minecraft, щоб зібрати гравців і обкатати концепт.",
-    "ru": "KFSOS как самостоятельная игра на выживание от третьего лица. С этого проект и начался: сначала на Godot, потом на Unreal, а потом идея переехала в Minecraft, чтобы собрать игроков и обкатать концепт."
+    "en": "KFSOS as a standalone game: co-op survival on Godot, alone or with up to four players.",
+    "uk": "KFSOS як самостійна гра: кооперативне виживання на Godot, наодинці або до чотирьох гравців.",
+    "ru": "KFSOS как самостоятельная игра: кооперативное выживание на Godot, в одиночку или до четырёх человек."
   },
   "details": {
     "en": [
-      "KFSOS stands for Cataclysmic Fortress: State of Survival. The Godot and Unreal versions are frozen; the project lives on as the KFSOS Lite modpack for Minecraft."
+      "KFSOS stands for Cataclysmic Fortress: State of Survival. This is where the project began, then the idea moved to Minecraft as the KFSOS Lite modpack, and now we are making it as our own game again, on Godot 4.8. The Unreal version is on pause.",
+      "You leave the fortress on sorties: to a village, a town, a highway at night and a forest. The camera looks down at an angle, or moves behind the shoulder if you prefer. You get out by rocket, by convoy, through a hatch or at a beacon.",
+      "There are cars and a scooter that carry the whole squad. A car can ram, it breaks down, and you repair it in the garage. There is an opening, there are talks by the campfire, and there are bosses.",
+      "For now this is an internal build and cannot be downloaded yet."
     ],
     "uk": [
-      "KFSOS — це Cataclysmic Fortress: State of Survival. Версії на Godot і Unreal заморожені, проєкт живе далі як збірка KFSOS Lite для Minecraft."
+      "KFSOS — це Cataclysmic Fortress: State of Survival. З цього проєкт і почався, потім ідея перейшла в Minecraft збіркою KFSOS Lite, а зараз ми знову робимо її як власну гру на Godot 4.8. Версія на Unreal поки на паузі.",
+      "Ви виходите з фортеці на вилазки: у село, місто, на нічне шосе й у ліс. Камера дивиться згори під кутом, а за бажання стає за плече. Піти з вилазки можна ракетою, конвоєм, через люк або за маяком.",
+      "Дорогами їздять машини й скутер, куди сідає весь загін. Машиною можна таранити, вона ламається, і лагодять її в гаражі. Є вступ, розмови біля вогнища й боси.",
+      "Зараз це внутрішня збірка, завантажити її поки не можна."
     ],
     "ru": [
-      "KFSOS — это Cataclysmic Fortress: State of Survival. Версии на Godot и Unreal заморожены, проект живёт дальше как сборка KFSOS Lite для Minecraft."
+      "KFSOS — это Cataclysmic Fortress: State of Survival. С этого проект и начался, потом идея ушла в Minecraft сборкой KFSOS Lite, а сейчас мы снова делаем её как свою игру на Godot 4.8. Версия на Unreal пока на паузе.",
+      "Вы выходите из крепости на вылазки: в деревню, город, на ночное шоссе и в лес. Камера смотрит сверху под углом, а при желании встаёт за плечо. Уйти с вылазки можно ракетой, конвоем, через люк или по маяку.",
+      "По дорогам ездят машины и скутер, куда садится весь отряд. Машиной можно таранить, она ломается, и чинят её в гараже. Есть вступление, разговоры у костра и боссы.",
+      "Сейчас это внутренняя сборка, скачать её пока нельзя."
     ]
   },
   "gallery": [
     {
-      "file": "assets/kfsos-godot/01-main-menu.jpg",
+      "file": "assets/kfsos-godot/20-menu.jpg",
       "caption": {
-        "en": "The main menu of the Godot version: “KFSOS // Cataclysmic Fortress”, a field boot console.",
-        "uk": "Головне меню версії на Godot: «KFSOS // Cataclysmic Fortress», консоль польового завантаження.",
-        "ru": "Главное меню версии на Godot: «KFSOS // Cataclysmic Fortress», консоль полевой загрузки."
+        "en": "The main menu.",
+        "uk": "Головне меню.",
+        "ru": "Главное меню."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/22-village.jpg",
+      "caption": {
+        "en": "The village: a car by the road and a lit shop window.",
+        "uk": "Село: машина біля дороги й світло у вітрині.",
+        "ru": "Деревня: машина у дороги и свет в витрине."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/27-car.jpg",
+      "caption": {
+        "en": "Driving down a forest road.",
+        "uk": "Лісовою дорогою на машині.",
+        "ru": "По лесной дороге на машине."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/24-highway-night.jpg",
+      "caption": {
+        "en": "The highway at night, camera behind the shoulder.",
+        "uk": "Нічне шосе, камера за плечем.",
+        "ru": "Ночное шоссе, камера за плечом."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/21-campfire-talk.jpg",
+      "caption": {
+        "en": "A talk by the campfire.",
+        "uk": "Розмова біля вогнища.",
+        "ru": "Разговор у костра."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/23-town-rain.jpg",
+      "caption": {
+        "en": "The town in the rain.",
+        "uk": "Місто під дощем.",
+        "ru": "Город под дождём."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/26-boss.jpg",
+      "caption": {
+        "en": "A boss: Varrok of the marshalling yard.",
+        "uk": "Бос: Варрок Сортувальної.",
+        "ru": "Босс: Варрок Сортировочной."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/28-camp-dusk.jpg",
+      "caption": {
+        "en": "The camp at dusk.",
+        "uk": "Табір у сутінках.",
+        "ru": "Лагерь в сумерках."
+      }
+    },
+    {
+      "file": "assets/kfsos-godot/29-garage-rain.jpg",
+      "caption": {
+        "en": "The garage in the rain.",
+        "uk": "Гараж у дощ.",
+        "ru": "Гараж в дождь."
       }
     }
   ],
-  "image": "assets/kfsos-godot/01-main-menu.jpg"
+  "image": "assets/kfsos-godot/20-menu.jpg",
+  "version": {
+    "en": "alpha 0.11.2",
+    "uk": "альфа 0.11.2",
+    "ru": "альфа 0.11.2"
+  },
+  "trailer": {
+    "file": "assets/kfsos-godot/trailer.mp4",
+    "poster": "assets/kfsos-godot/trailer.jpg",
+    "loop": "assets/kfsos-godot/trailer-loop.mp4",
+    "seconds": 32,
+    "date": "2026-12-24",
+    "caption": {
+      "en": "Filmed in alpha 0.11.2. Music: “Chronos Opening”, KFSOS × Suno.",
+      "uk": "Знято в альфі 0.11.2. Музика: «Chronos Opening», KFSOS × Suno.",
+      "ru": "Снято в альфе 0.11.2. Музыка: «Chronos Opening», KFSOS × Suno."
+    }
+  },
+  "plans": {
+    "en": [
+      "There is no release date or store yet."
+    ],
+    "uk": [
+      "Дати виходу й майданчика поки немає."
+    ],
+    "ru": [
+      "Даты выхода и площадки пока нет."
+    ]
+  }
 }

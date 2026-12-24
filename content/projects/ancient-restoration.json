@@ -74,6 +74,38 @@
       }
     },
     {
+      "file": "assets/ancient-restoration/21-stage-wreck.jpg",
+      "caption": {
+        "en": "In the game: a colonist repairs an ancient turret while it is still a wreck.",
+        "uk": "У грі: колоніст лагодить давню турель, поки це уламок.",
+        "ru": "В игре: колонист чинит древнюю турель, пока это обломок."
+      }
+    },
+    {
+      "file": "assets/ancient-restoration/20-stage-modern.jpg",
+      "caption": {
+        "en": "In the game: the same turret after modernisation.",
+        "uk": "У грі: та сама турель після модернізації.",
+        "ru": "В игре: та же турель после модернизации."
+      }
+    },
+    {
+      "file": "assets/ancient-restoration/23-base.jpg",
+      "caption": {
+        "en": "A generator and vault doors next to the base.",
+        "uk": "Генератор і двері сховища поруч із базою.",
+        "ru": "Генератор и двери хранилища рядом с базой."
+      }
+    },
+    {
+      "file": "assets/ancient-restoration/22-ruins.jpg",
+      "caption": {
+        "en": "Finds in the ruins: a turret, a generator and vault doors.",
+        "uk": "Знахідки в руїнах: турель, генератор і двері сховища.",
+        "ru": "Находки в руинах: турель, генератор и двери хранилища."
+      }
+    },
+    {
       "file": "assets/ancient-restoration/11-i-overhauls-a.jpg",
       "caption": {
         "en": "Repairs that keep the ancient body: a vault lamp, a chemfuel generator and a pipeline junction.",
@@ -132,6 +164,18 @@
       "en": "The voice is from Suno too.",
       "uk": "Голос теж із Suno.",
       "ru": "Голос тоже из Suno."
+    }
+  },
+  "trailer": {
+    "file": "assets/ancient-restoration/trailer.mp4",
+    "poster": "assets/ancient-restoration/trailer.jpg",
+    "loop": "assets/ancient-restoration/trailer-loop.mp4",
+    "seconds": 28,
+    "date": "2026-12-24",
+    "caption": {
+      "en": "Filmed in RimWorld with the mod. Music: “Humid Silence”, KFSOS × Suno.",
+      "uk": "Знято в RimWorld із модом. Музика: «Humid Silence», KFSOS × Suno.",
+      "ru": "Снято в RimWorld с модом. Музыка: «Humid Silence», KFSOS × Suno."
     }
   }
 }

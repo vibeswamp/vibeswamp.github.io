@@ -20,6 +20,9 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
+  ".mp4": "video/mp4",
+  ".m4a": "audio/mp4",
+  ".mp3": "audio/mpeg",
 };
 
 createServer(async (req, res) => {
@@ -33,7 +36,16 @@ createServer(async (req, res) => {
     // not crash the server with "headers already sent"
     const body = await readFile(file);
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache" });
+    const head = { "content-type": types[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache", "accept-ranges": "bytes" };
+    // sound and video are asked for in pieces, as GitHub Pages serves them; without this the radio does not start here
+    const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+    const from = range ? Number(range[1]) : 0;
+    if (range && from < body.length) {
+      const to = Math.min(range[2] ? Number(range[2]) : Infinity, body.length - 1);
+      res.writeHead(206, { ...head, "content-range": `bytes ${from}-${to}/${body.length}`, "content-length": to - from + 1 });
+      return res.end(body.subarray(from, to + 1));
+    }
+    res.writeHead(200, { ...head, "content-length": body.length });
     res.end(body);
   } catch {
     if (res.headersSent) return res.end();

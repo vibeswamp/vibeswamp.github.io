@@ -566,20 +566,47 @@ function demoBlock(lang, p) {
   return "";
 }
 
+// The trailer and the pictures of a work, the way a shop page shows them: one big stage and a strip of thumbnails under
+// it (24.12.2026). "trailer" in the project file: file (mp4, 16:9, with music), poster, loop (a short silent copy for the
+// lists), seconds, date, caption (who made the music). Without scripts the stage keeps the trailer or the first picture,
+// and the thumbnails open the pictures themselves. site.js: «the stage».
+const hasTrailer = (p) => Boolean(p.trailer?.file && existsSync(join(pub, p.trailer.file)));
+const hasShow = (p) => !p.terminal && (hasTrailer(p) || (!p.titlecard && (p.gallery ?? []).length >= 3));
+const PLAY = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>`;
+function showcase(lang, p) {
+  const t = site.strings[lang];
+  const gal = gallery(p);
+  const v = hasTrailer(p) ? p.trailer : null;
+  const [first] = gal;
+  const vCap = v ? tr(v.caption, lang) ?? "" : "";
+  const poster = v ? picture(v.poster) : null;
+  const stage = v
+    ? `<video class="show-video" controls playsinline preload="none" poster="${esc(poster.src)}" width="1280" height="720" aria-label="${esc(`${nameOf(p, lang)}: ${t.showTrailer}`)}"><source src="/${esc(v.file)}" type="video/mp4"></video><button type="button" class="show-sound" hidden>${esc(t.showSound)}</button>`
+    : `<a class="show-pic" href="${esc(first.info.src)}"><img src="${esc(first.info.src)}"${srcset(first.info, SIZES_MAIN)} alt="${esc(captionOf(lang, p, first))}"${first.info.w ? ` width="${first.info.w}" height="${first.info.h}"` : ""} fetchpriority="high" decoding="async"></a>`;
+  const thumbs = [
+    v ? `<li><a class="show-thumb is-video is-on" href="/${esc(v.file)}" aria-current="true" data-caption="${esc(vCap)}"><img src="${esc(poster.small)}" width="160" height="90" alt="${esc(t.showTrailer)}" decoding="async"><span class="show-play">${PLAY}</span><span class="show-len" aria-hidden="true">${mmss(v.seconds)}</span></a></li>` : "",
+    ...gal.map((g, k) => `<li><a class="show-thumb${!v && !k ? " is-on" : ""}" href="${esc(g.info.src)}"${!v && !k ? ` aria-current="true"` : ""} data-caption="${esc(captionText(lang, g))}"${g.info.w ? ` data-w="${g.info.w}" data-h="${g.info.h}"` : ""}><img src="${esc(g.info.small)}" width="160" height="90" alt="${esc(captionOf(lang, p, g))}" loading="lazy" decoding="async"></a></li>`),
+  ];
+  return `<div class="shot show" role="group" aria-label="${esc(v ? t.showLabel : t.pictures)}">
+<div class="show-stage">${stage}</div>
+<p class="show-cap" aria-live="polite">${esc(v ? vCap : captionText(lang, first))}</p>
+<ul class="show-strip">${thumbs.join("")}</ul>
+</div>`;
+}
+
 function spread(lang, p, i) {
   const t = site.strings[lang];
   const href = p.page ? projectUrl(lang, p.id) : null;
   const gal = gallery(p);
   const [main, ...rest] = gal;
-  const video = p.video?.file
-    ? `<figure class="shot"><video class="loop" src="/${esc(p.video.file)}"${p.video.poster ? ` poster="/${esc(p.video.poster)}"` : ""} muted loop playsinline preload="metadata" aria-label="${esc(captionOf(lang, p, { caption: p.video.caption ?? {} }))}"></video>${
-        p.video.caption?.[lang] ? `<figcaption>${esc(p.video.caption[lang])}</figcaption>` : ""
-      }</figure>`
-    : "";
   const strip = (list) => (list.length ? `<ul class="strip">${list
     .slice(0, 4)
     .map((g) => `<li>${zoom(g.info, { alt: captionOf(lang, p, g), caption: captionText(lang, g), group: p.id, small: true })}</li>`)
     .join("")}</ul>` : "");
+  // in the lists a work with a trailer shows its short silent copy; the picture and the length lead to the trailer itself
+  const video = hasTrailer(p) && p.trailer.loop
+    ? `<div class="shot"><a class="loop-link" href="${href}"><video class="loop" src="/${esc(p.trailer.loop)}" poster="${esc(picture(p.trailer.poster).src)}" width="640" height="360" muted loop playsinline preload="none" aria-hidden="true"></video><span class="loop-tag">${PLAY}${esc(t.showTrailer)}, ${mmss(p.trailer.seconds)}</span></a>${strip(gal)}</div>`
+    : "";
   const figure = p.terminal
     ? kfPanel(lang, p)
     : p.titlecard && !video
@@ -1344,13 +1371,14 @@ function projectPage(lang, p) {
     ...(GAME_PAGES.includes(fam) ? [[fam, gameUrl(lang, fam)]] : []),
   ];
   const demo = demoBlock(lang, p);
+  const show = hasShow(p);
   const recent = related.slice(0, 5);
   const earlier = related.slice(5);
   const body = `<section class="water water-top">
 <div class="wrap">
 ${crumbs(lang, trail)}
 <div class="spread${main || p.titlecard || p.terminal ? "" : " solo"}">
-${p.terminal ? kfPanel(lang, p, { page: true }) : p.titlecard ? `<div class="shot shot-title">${titlecard(lang, p, { eager: true })}</div>` : main ? `<figure class="shot">
+${p.terminal ? kfPanel(lang, p, { page: true }) : show ? showcase(lang, p) : p.titlecard ? `<div class="shot shot-title">${titlecard(lang, p, { eager: true })}</div>` : main ? `<figure class="shot">
 ${zoom(main.info, { alt: captionOf(lang, p, main), caption: captionText(lang, main), group: p.id, eager: true, cls: "zoom-main" })}
 ${figcaption(lang, main)}
 </figure>` : ""}
@@ -1372,7 +1400,7 @@ ${(tr(p.plans, lang) || []).length ? `<section class="wrap plans" aria-labelledb
 <ul class="plan-list">${tr(p.plans, lang).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
 <p class="plans-note">${esc(t.plansNote)}</p>
 </section>` : ""}
-${rest.length ? `<section class="wrap gallery" aria-labelledby="pics-h">
+${rest.length && !show ? `<section class="wrap gallery" aria-labelledby="pics-h">
 <h2 id="pics-h">${esc(t.pictures)}</h2>
 <ul class="gallery-cols">
 ${rest
@@ -1412,7 +1440,17 @@ ${moreWorks(lang, p)}`;
       ...(s?.created ? { datePublished: s.created } : {}),
       ...(s?.updated ? { dateModified: s.updated } : {}),
       sameAs: p.platforms.filter((pl) => pl.url).map((pl) => pl.url),
-    }, crumbsLd([[t.home, homeUrl(lang)], ...trail, [nameOf(p, lang), projectUrl(lang, p.id)]])],
+    }, crumbsLd([[t.home, homeUrl(lang)], ...trail, [nameOf(p, lang), projectUrl(lang, p.id)]]),
+    ...(hasTrailer(p) ? [{
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: `${nameOf(p, lang)}: ${t.showTrailer}`,
+      description: tr(p.summary, lang),
+      thumbnailUrl: `${site.baseUrl}/${p.trailer.poster}`,
+      contentUrl: `${site.baseUrl}/${p.trailer.file}`,
+      uploadDate: p.trailer.date,
+      duration: `PT${Math.round(p.trailer.seconds)}S`,
+    }] : [])],
   });
 }
 

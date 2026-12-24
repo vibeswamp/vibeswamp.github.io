@@ -20,20 +20,26 @@
     "en": [
       "First-person view, Godot 4.7. An evening in a yard between panel blocks, four against four; bots take any free places. Snow is one mass: you scoop it from the ground, pack it and throw it, and a miss lands back as a lump you can pick up.",
       "Each team builds its own snowman, and it grows in stages up to a giant with a barrel and a flag. When the mums call everyone home, the team with the bigger snowman wins. There are roles and gear: a shovel, a bucket, a thermos, a sled, a snowball launcher and a catapult.",
-      "The yard has two forts, a warm wooden one and an ice one, cover on the approaches, ramps with a drag lift, a log slide with lights, a fir tree and garlands. The evening goes from sunset to night, and the windows light up. An avalanche can come down the hill. The kids are modelled in Blender, and each has its own moves: push, stagger from a hit, dig, trudge, dry off at home or by the fire."
+      "The yard has two forts, a warm wooden one and an ice one, cover on the approaches, ramps with a drag lift, a log slide with lights, a fir tree and garlands. The evening goes from sunset to night, and the windows light up. An avalanche can come down the hill. The kids are modelled in Blender, and each has its own moves: push, stagger from a hit, dig, trudge, dry off at home or by the fire.",
+      "There is a first story chapter: the flat, the stairwell, the basement and the yard. Baba Valya asks you to clear the path, bullies wait on the hill, your friends need help, and a hat has flown onto a garage roof. The game remembers the step you stopped at.",
+      "In December we reworked the snow and the snowballs: flakes fly in your face, and the tracks and drifts look softer. The entrance now has notices, a code lock and a string of lights."
     ],
     "uk": [
       "Вид від першої особи, Godot 4.7. Вечір у дворі між панельками, четверо на четверо, вільні місця займають боти. Сніг — одна маса: його згрібаєш із землі, ліпиш і кидаєш, а промах лягає назад грудкою, яку можна підібрати.",
       "Кожна команда ліпить свого сніговика: він росте стадіями аж до велетня з бочкою й прапором. Коли мами кличуть додому, перемагає той, чий сніговик більший. Є ролі й спорядження: лопата, відро, термос, крижанка, сніжкомет і катапульта.",
-      "У дворі дві фортеці, тепла дерев'яна й крижана, укриття на підходах, трампліни з бугелем, гірка-серпантин із вогнями, ялинка й гірлянди. Вечір іде від заходу сонця до ночі, у вікнах загоряється світло. З гірки може зійти лавина. Дітей зроблено в Blender, у кожного свої рухи: штовхнути, хитатися від влучання, копати, плентатися, сушитися вдома чи біля багаття."
+      "У дворі дві фортеці, тепла дерев'яна й крижана, укриття на підходах, трампліни з бугелем, гірка-серпантин із вогнями, ялинка й гірлянди. Вечір іде від заходу сонця до ночі, у вікнах загоряється світло. З гірки може зійти лавина. Дітей зроблено в Blender, у кожного свої рухи: штовхнути, хитатися від влучання, копати, плентатися, сушитися вдома чи біля багаття.",
+      "Є перший розділ історії: квартира, під'їзд, підвал і двір. Баба Валя просить розчистити доріжку, на гірці чекають хулігани, друзів треба виручити, а шапка полетіла на дах гаража. Гра пам'ятає, на якому кроці ви зупинилися.",
+      "У грудні ми переробили сніг і сніжки: пластівці летять в обличчя, сліди й замети виглядають м'якше. Біля під'їзду з'явилися оголошення, кодовий замок і гірлянда."
     ],
     "ru": [
       "Вид от первого лица, Godot 4.7. Вечер во дворе панелек, четверо на четверо, свободные места занимают боты. Снег — одна масса: его гребёшь с земли, лепишь и бросаешь, а промах ложится обратно комом, который можно подобрать.",
       "Каждая команда лепит своего снеговика: он растёт по стадиям вплоть до великана с бочкой и флагом. Когда мамы зовут домой, побеждает тот, чей снеговик больше. Есть роли и снаряжение: лопата, ведро, термос, ледянка, снежкомёт и катапульта.",
-      "Во дворе две крепости, тёплая деревянная и ледяная, укрытия на подходах, трамплины с бугелем, горка-серпантин с огнями, ёлка и гирлянды. Вечер идёт от заката к ночи, в окнах зажигается свет. С горки может сойти лавина. Дети сделаны в Blender, у каждого свои движения: толкнуть, шататься от попадания, копать, плестись, сушиться дома или у костра."
+      "Во дворе две крепости, тёплая деревянная и ледяная, укрытия на подходах, трамплины с бугелем, горка-серпантин с огнями, ёлка и гирлянды. Вечер идёт от заката к ночи, в окнах зажигается свет. С горки может сойти лавина. Дети сделаны в Blender, у каждого свои движения: толкнуть, шататься от попадания, копать, плестись, сушиться дома или у костра.",
+      "Есть первая глава истории: квартира, подъезд, подвал и двор. Баба Валя просит расчистить дорожку, на горке ждут хулиганы, друзей надо выручить, а шапка улетела на крышу гаража. Игра помнит, на каком шаге вы остановились.",
+      "В декабре мы переделали снег и снежки: хлопья летят в лицо, следы и сугробы выглядят мягче. У подъезда появились объявления, кодовый замок и гирлянда."
     ]
   },
-  "image": "assets/snowyard/11-team-snowman.jpg",
+  "image": "assets/snowyard/23-match-a.jpg",
   "gallery": [
     {
       "file": "assets/snowyard/10-main-menu.jpg",
@@ -44,11 +50,67 @@
       }
     },
     {
-      "file": "assets/snowyard/11-team-snowman.jpg",
+      "file": "assets/snowyard/23-match-a.jpg",
       "caption": {
-        "en": "In-game: a team's snowman and the kids at dusk under the street lights.",
-        "uk": "Кадр із гри: сніговик команди й діти в сутінках під ліхтарями.",
-        "ru": "Кадр из игры: снеговик команды и дети в сумерках под фонарями."
+        "en": "The snowman fight: a wooden fort and the weight bar of both teams.",
+        "uk": "Бій за сніговика: дерев'яна фортеця і шкала ваги обох команд.",
+        "ru": "Бой за снеговика: деревянная крепость и шкала веса обеих команд."
+      }
+    },
+    {
+      "file": "assets/snowyard/24-match-b.jpg",
+      "caption": {
+        "en": "A snowball fight at the ice fort.",
+        "uk": "Перестрілка сніжками біля крижаної фортеці.",
+        "ru": "Перестрелка снежками у ледяной крепости."
+      }
+    },
+    {
+      "file": "assets/snowyard/20-yard-door.jpg",
+      "caption": {
+        "en": "The yard and the entrance where the story begins.",
+        "uk": "Двір і під'їзд, з якого починається історія.",
+        "ru": "Двор и подъезд, с которого начинается история."
+      }
+    },
+    {
+      "file": "assets/snowyard/22-entrance.jpg",
+      "caption": {
+        "en": "The entrance up close.",
+        "uk": "Під'їзд зблизька.",
+        "ru": "Подъезд вблизи."
+      }
+    },
+    {
+      "file": "assets/snowyard/30-chapter-a.jpg",
+      "caption": {
+        "en": "Chapter one: the door with notices and a shovel.",
+        "uk": "Перший розділ: двері з оголошеннями й лопата.",
+        "ru": "Первая глава: дверь с объявлениями и лопата."
+      }
+    },
+    {
+      "file": "assets/snowyard/26-match-d.jpg",
+      "caption": {
+        "en": "A snowman behind an ice wall.",
+        "uk": "Сніговик за крижаною стіною.",
+        "ru": "Снеговик за ледяной стеной."
+      }
+    },
+    {
+      "file": "assets/snowyard/27-match-e.jpg",
+      "caption": {
+        "en": "An ice arch on the battlefield.",
+        "uk": "Крижана арка на полі бою.",
+        "ru": "Ледяная арка на поле боя."
+      }
+    },
+    {
+      "file": "assets/snowyard/21-yard-west.jpg",
+      "caption": {
+        "en": "The far side of the yard with the heating pipe.",
+        "uk": "Дальній край двору з теплотрасою.",
+        "ru": "Дальний край двора с теплотрассой."
       }
     },
     {
@@ -57,46 +119,6 @@
         "en": "A giant snowman with a barrel and a flag at dusk.",
         "uk": "Сніговик-велетень із бочкою й прапором у сутінках.",
         "ru": "Снеговик-великан с бочкой и флагом в сумерках."
-      }
-    },
-    {
-      "file": "assets/snowyard/13-ramp-flight.jpg",
-      "caption": {
-        "en": "A jump off a ramp at sunset, with the drag lift and the platform nearby.",
-        "uk": "Політ із трампліна на заході сонця, поруч бугель і поміст.",
-        "ru": "Полёт с трамплина на закате, рядом бугель и помост."
-      }
-    },
-    {
-      "file": "assets/snowyard/14-ice-fort.jpg",
-      "caption": {
-        "en": "The ice fort at sunset.",
-        "uk": "Крижана фортеця на заході сонця.",
-        "ru": "Ледяная крепость на закате."
-      }
-    },
-    {
-      "file": "assets/snowyard/15-yard-night.jpg",
-      "caption": {
-        "en": "The yard at night: windows, garlands and street lights.",
-        "uk": "Двір уночі: вікна, гірлянди й ліхтарі.",
-        "ru": "Двор ночью: окна, гирлянды и фонари."
-      }
-    },
-    {
-      "file": "assets/snowyard/16-snowman-stages.jpg",
-      "caption": {
-        "en": "Four stages of a snowman and the log slide with lights.",
-        "uk": "Чотири стадії сніговика й гірка-серпантин із вогнями.",
-        "ru": "Четыре стадии снеговика и горка-серпантин с огнями."
-      }
-    },
-    {
-      "file": "assets/snowyard/17-serpentine.jpg",
-      "caption": {
-        "en": "The log slide at dusk.",
-        "uk": "Гірка-серпантин зі зрубу в сутінках.",
-        "ru": "Горка-серпантин из сруба в сумерках."
       }
     }
   ],
@@ -110,5 +132,17 @@
     "ru": [
       "Сейчас доводим бой, ботов и плавность движения. Даты выхода пока нет."
     ]
+  },
+  "trailer": {
+    "file": "assets/snowyard/trailer.mp4",
+    "poster": "assets/snowyard/trailer.jpg",
+    "loop": "assets/snowyard/trailer-loop.mp4",
+    "seconds": 35,
+    "date": "2026-12-24",
+    "caption": {
+      "en": "Filmed in the December build. Music: “Radio Fog Drift”, KFSOS × Suno.",
+      "uk": "Знято в грудневій збірці. Музика: «Radio Fog Drift», KFSOS × Suno.",
+      "ru": "Снято в декабрьской сборке. Музыка: «Radio Fog Drift», KFSOS × Suno."
+    }
   }
 }

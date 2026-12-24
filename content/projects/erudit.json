@@ -8,7 +8,7 @@
     "uk": "Власна гра, Unreal Engine",
     "ru": "Собственная игра, Unreal Engine"
   },
-  "status": "inprogress",
+  "status": "onhold",
   "page": true,
   "platforms": [],
   "summary": {
@@ -18,17 +18,60 @@
   },
   "details": {
     "en": [
-      "Ukrainian and Russian, two dictionaries and a 0, 60 or 120 second timer. The bot plays by the same rules as a person: a word counts only if two dictionaries have it and it has a meaning. The Windows build runs without the editor."
+      "Ukrainian and Russian, two dictionaries and a 0, 60 or 120 second timer. The bot plays by the same rules as a person: a word counts only if two dictionaries have it and it has a meaning. The Windows build runs without the editor.",
+      "There is a menu, a workshop for changing the look of the table, a word guide that works offline and a review of the game you played. The project has been on pause since the end of September."
     ],
     "uk": [
-      "Українська й російська мова, два словники й таймер на 0, 60 або 120 секунд. Бот грає за тими самими правилами, що й людина: слово зараховується, лише якщо воно є у двох словниках і має значення. Готова збірка для Windows запускається без редактора."
+      "Українська й російська мова, два словники й таймер на 0, 60 або 120 секунд. Бот грає за тими самими правилами, що й людина: слово зараховується, лише якщо воно є у двох словниках і має значення. Готова збірка для Windows запускається без редактора.",
+      "Є меню, майстерня, де змінюють вигляд столу, довідник слів, який працює без інтернету, і розбір партії. З кінця вересня гра на паузі."
     ],
     "ru": [
-      "Украинский и русский язык, два словаря и таймер на 0, 60 или 120 секунд. Бот играет по тем же правилам, что и человек: слово засчитывается, только если оно есть в двух словарях и у него есть значение. Готовая сборка для Windows запускается без редактора."
+      "Украинский и русский язык, два словаря и таймер на 0, 60 или 120 секунд. Бот играет по тем же правилам, что и человек: слово засчитывается, только если оно есть в двух словарях и у него есть значение. Готовая сборка для Windows запускается без редактора.",
+      "Есть меню, мастерская, где меняют вид стола, справочник слов, который работает без интернета, и разбор партии. С конца сентября игра на паузе."
     ]
   },
-  "image": "assets/erudit/01-demo-turn-29.jpg",
+  "image": "assets/erudit/20-board.jpg",
   "gallery": [
+    {
+      "file": "assets/erudit/24-menu.jpg",
+      "caption": {
+        "en": "The main menu.",
+        "uk": "Головне меню.",
+        "ru": "Главное меню."
+      }
+    },
+    {
+      "file": "assets/erudit/20-board.jpg",
+      "caption": {
+        "en": "A game against a bot called the Innkeeper.",
+        "uk": "Партія з ботом на ім'я Трактирник.",
+        "ru": "Партия с ботом по имени Трактирщик."
+      }
+    },
+    {
+      "file": "assets/erudit/21-felt.jpg",
+      "caption": {
+        "en": "The workshop: trying on green felt.",
+        "uk": "Майстерня: приміряємо зелене сукно.",
+        "ru": "Мастерская: примерка зелёного сукна."
+      }
+    },
+    {
+      "file": "assets/erudit/23-turn.jpg",
+      "caption": {
+        "en": "The demo: two bots play each other.",
+        "uk": "Демо: два боти грають один з одним.",
+        "ru": "Демо: два бота играют друг с другом."
+      }
+    },
+    {
+      "file": "assets/erudit/22-review.jpg",
+      "caption": {
+        "en": "The game review.",
+        "uk": "Розбір партії.",
+        "ru": "Разбор партии."
+      }
+    },
     {
       "file": "assets/erudit/01-demo-turn-29.jpg",
       "caption": {

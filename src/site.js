@@ -384,7 +384,13 @@
       });
     }
     ui(); time();
-    return { get playing() { return playing(); }, bindTracks };
+    // a trailer with sound on a project page: the radio waits and then goes on from the same place
+    let held = false;
+    const hold = (yes) => {
+      if (yes) { if (playing()) { held = true; audio.pause(); } }
+      else if (held) { held = false; if (on && !document.hidden) audio.play().catch(() => {}); }
+    };
+    return { get playing() { return playing(); }, bindTracks, hold };
   })();
   window.VibeSwamp = { get playing() { return Radio.playing; }, sound: (name) => Sound.play(name) };
   page(({ on }) => Radio.bindTracks(on));
@@ -624,10 +630,76 @@
           });
         }
       },
+      open(list, k, from) { if (!dlg) make(); group = list; opener = from; show(k); dlg.showModal(); },
       close() { if (dlg?.open) dlg.close(); },
     };
   })();
   page(() => Viewer?.bind());
+
+  // ---------- the stage: the trailer and the pictures of a work, switched by the thumbnails under it ----------
+  page(({ on, stop }) => {
+    for (const box of document.querySelectorAll(".show")) {
+      const stage = box.querySelector(".show-stage"), cap = box.querySelector(".show-cap");
+      const thumbs = [...box.querySelectorAll(".show-thumb")], pics = thumbs.filter((a) => !a.classList.contains("is-video"));
+      const video = stage.querySelector("video"), sound = stage.querySelector(".show-sound");
+      let pic = stage.querySelector(".show-pic"), now = pics[0], byHand = false;
+      if (!pic) { pic = document.createElement("a"); pic.className = "show-pic"; pic.hidden = true; pic.append(new Image()); stage.append(pic); }
+      const img = pic.firstElementChild;
+      const pick = (a) => {
+        for (const x of thumbs) { x.classList.toggle("is-on", x === a); if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); }
+        const strip = a.closest("ul"), li = a.parentElement;
+        strip.scrollTo({ left: li.offsetLeft - (strip.clientWidth - li.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
+        cap.textContent = a.dataset.caption || "";
+        const film = a.classList.contains("is-video");
+        if (video) { video.hidden = !film; if (!film) video.pause(); }
+        if (sound) sound.hidden = !film || !video.muted;
+        pic.hidden = film;
+        if (film) return;
+        now = a;
+        pic.href = a.href;
+        img.removeAttribute("srcset");
+        img.src = a.href;
+        img.alt = a.querySelector("img").alt;
+        if (a.dataset.w) { img.width = +a.dataset.w; img.height = +a.dataset.h; }
+      };
+      for (const a of thumbs) {
+        a.addEventListener("click", (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          pick(a);
+          if (video && a.classList.contains("is-video")) { byHand = true; video.play().catch(() => {}); }
+        }, { signal: on });
+      }
+      pic.addEventListener("click", (e) => {
+        if (!Viewer || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        Viewer.open(pics, Math.max(0, pics.indexOf(now)), pic);
+      }, { signal: on });
+      if (!video) continue;
+      // the trailer starts by itself without sound while it is on screen; one button turns the sound on from the start
+      video.muted = true;
+      video.loop = true;
+      sound.hidden = false;
+      sound.addEventListener("click", () => { byHand = true; video.muted = false; video.currentTime = 0; video.play().catch(() => {}); }, { signal: on });
+      const heard = () => {
+        sound.hidden = video.hidden || !video.muted;
+        if (!video.muted) video.loop = false;
+        Radio.hold(!video.muted && !video.paused);
+      };
+      for (const ev of ["play", "pause", "ended", "volumechange"]) video.addEventListener(ev, heard, { signal: on });
+      const light = navigator.connection?.saveData;
+      let auto = false;
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(([e]) => {
+          if (e.isIntersecting) { if (!calm.matches && !light && !byHand && !video.hidden) { auto = true; video.play().catch(() => {}); } }
+          else if (auto && video.muted) video.pause();
+        }, { threshold: 0.4 });
+        io.observe(video);
+        stop(() => io.disconnect());
+      }
+      stop(() => { video.pause(); Radio.hold(false); });
+    }
+  });
 
   // ================= the toad =================
   let toads = [];

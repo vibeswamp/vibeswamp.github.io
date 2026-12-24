@@ -8,7 +8,7 @@
     "uk": "Власна гра, Unreal Engine",
     "ru": "Собственная игра, Unreal Engine"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
@@ -18,13 +18,13 @@
   },
   "details": {
     "en": [
-      "Unreal Engine 5.8, C++. The first stage is the mission “Zero Contour”: five kinds of enemies and an elite boar, nine weapons, six encounters. For now it is a prototype and concept art; the pictures on this page are drawn by a neural network."
+      "Unreal Engine 5.9, C++. The first stage is the mission “Zero Contour”: five kinds of enemies and an elite boar, nine weapons, six encounters. So far the technical base and a grey test map are done, and the pictures on this page are concepts drawn by a neural network."
     ],
     "uk": [
-      "Unreal Engine 5.8, C++. Перший етап — місія «Нульовий контур»: п'ять видів ворогів і елітний кабан, дев'ять видів зброї, шість сутичок. Поки це прототип і концепт-арт, картинки на цій сторінці намальовані нейромережею."
+      "Unreal Engine 5.9, C++. Перший етап — місія «Нульовий контур»: п'ять видів ворогів і елітний кабан, дев'ять видів зброї, шість сутичок. Поки готова технічна основа й сіра тестова мапа, а картинки на цій сторінці — концепти, намальовані нейромережею."
     ],
     "ru": [
-      "Unreal Engine 5.8, C++. Первый этап — миссия «Нулевой контур»: пять видов врагов и элитный кабан, девять видов оружия, шесть встреч. Пока это прототип и концепт-арт, картинки на этой странице нарисованы нейросетью."
+      "Unreal Engine 5.9, C++. Первый этап — миссия «Нулевой контур»: пять видов врагов и элитный кабан, девять видов оружия, шесть встреч. Пока готова техническая основа и серая тестовая карта, а картинки на этой странице — концепты, нарисованные нейросетью."
     ]
   },
   "image": "assets/astra-vorax/01-12-gameplay-hud-v1.jpg",

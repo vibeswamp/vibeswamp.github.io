@@ -8,7 +8,7 @@
     "uk": "Власна гра, Unreal Engine",
     "ru": "Собственная игра, Unreal Engine"
   },
-  "status": "inprogress",
+  "status": "onhold",
   "page": true,
   "platforms": [],
   "summary": {
@@ -18,23 +18,58 @@
   },
   "details": {
     "en": [
-      "Pre-alpha “Fire over the River” on Unreal Engine 5.8. You can walk around the tavern, and there are three missions, a menu, saves and a Windows build."
+      "Pre-alpha “Fire over the River” on Unreal Engine 5.8. You can walk around the tavern, and there are three missions, a menu, saves and a Windows build.",
+      "There is also the “Rift Arena” for fights between players. The project has been on pause since mid-October."
     ],
     "uk": [
-      "Пре-альфа «Вогонь над річкою» на Unreal Engine 5.8. Таверною можна ходити, є три місії, меню, збереження й збірка для Windows."
+      "Пре-альфа «Вогонь над річкою» на Unreal Engine 5.8. Таверною можна ходити, є три місії, меню, збереження й збірка для Windows.",
+      "Ще є «Арена Розлому» для боїв між гравцями. Із середини жовтня проєкт на паузі."
     ],
     "ru": [
-      "Пре-альфа «Огонь над рекой» на Unreal Engine 5.8. По таверне можно ходить, есть три миссии, меню, сохранения и сборка для Windows."
+      "Пре-альфа «Огонь над рекой» на Unreal Engine 5.8. По таверне можно ходить, есть три миссии, меню, сохранения и сборка для Windows.",
+      "Ещё есть «Арена Разлома» для боёв между игроками. С середины октября проект на паузе."
     ]
   },
-  "image": "assets/dungeons-and-friends/01-01-hall.jpg",
+  "image": "assets/dungeons-and-friends/21-forest-field.jpg",
   "gallery": [
+    {
+      "file": "assets/dungeons-and-friends/04-menu-hd.jpg",
+      "caption": {
+        "en": "The main menu: the adventure, playing with friends and a PvP arena.",
+        "uk": "Головне меню: пригода, гра з друзями й арена PvP.",
+        "ru": "Главное меню: приключение, игра с друзьями и арена PvP."
+      }
+    },
     {
       "file": "assets/dungeons-and-friends/01-01-hall.jpg",
       "caption": {
         "en": "The tavern hall where the adventure starts.",
         "uk": "Зала таверни, звідки починається пригода.",
         "ru": "Зал таверны, откуда начинается приключение."
+      }
+    },
+    {
+      "file": "assets/dungeons-and-friends/21-forest-field.jpg",
+      "caption": {
+        "en": "A table with a forest and a river, the heroes around it.",
+        "uk": "Стіл із лісом і річкою, герої навколо.",
+        "ru": "Стол с лесом и рекой, герои вокруг."
+      }
+    },
+    {
+      "file": "assets/dungeons-and-friends/22-small-field.jpg",
+      "caption": {
+        "en": "A small field on a tavern table.",
+        "uk": "Маленьке поле на столі таверни.",
+        "ru": "Маленькое поле на столе таверны."
+      }
+    },
+    {
+      "file": "assets/dungeons-and-friends/24-river.jpg",
+      "caption": {
+        "en": "By the river: the task is to talk to Mara at the lodge.",
+        "uk": "Біля річки: завдання «Поговорити з Марою біля сторожки».",
+        "ru": "У реки: задача «Поговорить с Марой у сторожки»."
       }
     },
     {
@@ -54,11 +89,11 @@
       }
     },
     {
-      "file": "assets/dungeons-and-friends/04-menu-hd.jpg",
+      "file": "assets/dungeons-and-friends/23-gallery.jpg",
       "caption": {
-        "en": "The main menu: the adventure, playing with friends and a PvP arena.",
-        "uk": "Головне меню: пригода, гра з друзями й арена PvP.",
-        "ru": "Главное меню: приключение, игра с друзьями и арена PvP."
+        "en": "The bar and the stairs to the upper floor.",
+        "uk": "Шинквас і сходи на другий поверх.",
+        "ru": "Стойка и лестница на второй этаж."
       }
     }
   ]

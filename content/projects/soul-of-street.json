@@ -20,17 +20,20 @@
     "en": [
       "A 3D street brawler on Godot 4.8. The first version was 2D, about Sector 9 with drones and a boss named Goliath; in autumn it moved to 3D with the street, the square and the alley.",
       "In December the game was rebuilt around its first night, “Reverse Current”. Ray used to work for the depot, cutting homes off over debts; now his prosthetic arm stores charge from new moves and precise blocks and lets it out as a shock. The route runs from the clinic, address by address across the district, to Depot 09 and the fight with the Brigadier.",
-      "Two can play on one PC; Ray and Mara share one charge gauge. The first night is meant to take 10–15 minutes. It is a prototype: there is no voice acting yet."
+      "Two can play on one PC; Ray and Mara share one charge gauge. The first night is meant to take 10–15 minutes. It is a prototype: there is no voice acting yet.",
+      "We are remaking the fighting now: the camera is at the side and closer, the hits are heavier, and each district has its own light and colour. Ray and Mara have new models, and there is an appearance editor. The rework is not finished yet."
     ],
     "uk": [
       "Вулична бійка в 3D на Godot 4.8. Перша версія була 2D, про Сектор 9 з дронами й босом Goliath; восени гра перейшла в 3D з вулицею, площею й провулком.",
       "У грудні гру перезібрано навколо першої ночі «Зворотний струм». Рей працював на депо й відключав будинки за борги, а тепер його протез руки накопичує заряд від нових прийомів і точного захисту й б'є струмом. Шлях веде від травмпункту адресами району до Депо 09 і бою з Бригадиром.",
-      "Грати можна вдвох на одному ПК, у Рея й Мари одна шкала заряду. Перша ніч розрахована на 10–15 хвилин. Це прототип: озвучення поки немає."
+      "Грати можна вдвох на одному ПК, у Рея й Мари одна шкала заряду. Перша ніч розрахована на 10–15 хвилин. Це прототип: озвучення поки немає.",
+      "Зараз ми заново робимо бій: камера збоку й ближче, удари важчі, у кожного району своє світло й колір. У Рея й Мари нові моделі, є редактор зовнішності. Переробка ще не закінчена."
     ],
     "ru": [
       "Уличная драка в 3D на Godot 4.8. Первый вариант был в 2D, про Сектор 9 с дронами и боссом Goliath; осенью игра перешла в 3D с улицей, площадью и переулком.",
       "В декабре игра пересобрана вокруг первой ночи «Обратный ток». Рэй работал на депо и отключал дома за долги, а теперь его протез руки копит заряд от новых приёмов и точной защиты и бьёт током. Путь идёт от травмпункта по адресам района к Депо 09 и бою с Бригадиром.",
-      "Играть можно вдвоём на одном ПК, у Рэя и Мары одна шкала заряда. Первая ночь рассчитана на 10–15 минут. Это прототип: озвучки пока нет."
+      "Играть можно вдвоём на одном ПК, у Рэя и Мары одна шкала заряда. Первая ночь рассчитана на 10–15 минут. Это прототип: озвучки пока нет.",
+      "Сейчас мы заново делаем бой: камера сбоку и ближе, удары тяжелее, у каждого района свой свет и цвет. У Рэя и Мары новые модели, есть редактор внешности. Переделка ещё не закончена."
     ]
   },
   "gallery": [
@@ -45,25 +48,17 @@
     {
       "file": "assets/soul-of-street/02-street-wave.jpg",
       "caption": {
-        "en": "The street, wave 1 of 2: Ray by the shawarma stand and the pharmacy, two thugs coming.",
-        "uk": "Вулиця, хвиля 1 з 2: Рей біля шаурми й аптеки, підходять двоє.",
-        "ru": "Улица, волна 1 из 2: Рэй у шаурмы и аптеки, подходят двое."
+        "en": "The street, wave 1 of 2: Ray by the shawarma stand and the pharmacy, two men walk up. A frame from before the December fighting rework.",
+        "uk": "Вулиця, хвиля 1 з 2: Рей біля шаурми й аптеки, підходять двоє. Кадр до грудневої переробки бою.",
+        "ru": "Улица, волна 1 из 2: Рэй у шаурмы и аптеки, подходят двое. Кадр до декабрьской переделки боя."
       }
     },
     {
       "file": "assets/soul-of-street/03-boss-coop.jpg",
       "caption": {
-        "en": "Two players against the Brigadier: “Now I’m the one working, not you.”",
-        "uk": "Удвох проти Бригадира: «Тепер я працюю, а не ви».",
-        "ru": "Вдвоём против Бригадира: «Теперь я работаю, а не вы»."
-      }
-    },
-    {
-      "file": "assets/soul-of-street/04-boss-stomp.jpg",
-      "caption": {
-        "en": "The depot yard from above: the Brigadier stomps, the red circle is the danger zone.",
-        "uk": "Двір депо згори: Бригадир б’є по землі, червоне коло — зона удару.",
-        "ru": "Двор депо сверху: Бригадир бьёт по земле, красный круг — зона удара."
+        "en": "Two players against the Foreman: “Now I do the work, not you”. A frame from before the December fighting rework.",
+        "uk": "Удвох проти Бригадира: «Тепер я працюю, а не ви». Кадр до грудневої переробки бою.",
+        "ru": "Вдвоём против Бригадира: «Теперь я работаю, а не вы». Кадр до декабрьской переделки боя."
       }
     },
     {

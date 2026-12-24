@@ -19,14 +19,20 @@
   "details": {
     "en": [
       "Act I is playable on Windows: new game and continue, body repair, fights with aimed cuts, taking parts from enemies and fitting them, getting out with the loot, and a saved ending of the act.",
+      "The hero comes to on a heap of rags after a fall, walks out into the yard where the residents sit by a brazier, and then onto the arena. Spoken lines are shown as subtitles. The body is built from scrap on the Slipway, from the first prosthetics to the “Apex” look.",
+      "There is a separate Arena mode, “The Crown”: a katana, a two-hander or a sword and shield, with Rokot and Kurogane as opponents and a count of wins in a row.",
       "Work in progress: the hero is still a stand-in model, and some screens are test versions."
     ],
     "uk": [
       "Перший акт уже грається на Windows: нова гра й продовження, ремонт тіла, бої з прицільними ударами, деталі з ворогів і їх встановлення, вихід зі здобиччю і збережений фінал акту.",
+      "Герой приходить до тями на купі ганчір'я після падіння, виходить у двір до мешканців біля жаровні, а потім на арену. Репліки показані субтитрами. Тіло збирається на Стапелі з брухту, від перших протезів до вигляду «Апекс».",
+      "Є окремий режим Арени «Вінець»: катана, дворучник або меч зі щитом, суперники Рокот і Курогане та рахунок перемог поспіль.",
       "Робота триває: герой поки тимчасова модель, а деякі екрани тестові."
     ],
     "ru": [
       "Первый акт уже играется на Windows: новая игра и продолжение, ремонт тела, бои с прицельными ударами, детали из врагов и их установка, выход с добычей и сохранённый финал акта.",
+      "Герой приходит в себя на куче тряпья после падения, выходит во двор к жителям у жаровни, а потом на арену. Реплики показаны субтитрами. Тело собирается на Стапеле из лома, от первых протезов до облика «Апекс».",
+      "Есть отдельный режим Арены «Венец»: катана, двуручник или меч со щитом, противники Рокот и Курогане и счёт побед подряд.",
       "Работа идёт: герой пока временная модель, а некоторые экраны тестовые."
     ]
   },
@@ -49,11 +55,59 @@
   },
   "gallery": [
     {
-      "file": "assets/scrapweld/arena-rokot.jpg",
+      "file": "assets/scrapweld/21-line.jpg",
       "caption": {
-        "en": "The arena: the hero against the mutant Rokot. The hero is still a stand-in model.",
-        "uk": "Арена: герой проти мутанта Рокота. Герой поки тимчасова модель.",
-        "ru": "Арена: герой против мутанта Рокота. Герой пока временная модель."
+        "en": "A duel on the arena.",
+        "uk": "Двобій на арені.",
+        "ru": "Поединок на арене."
+      }
+    },
+    {
+      "file": "assets/scrapweld/26-yard.jpg",
+      "caption": {
+        "en": "The yard in the scrap.",
+        "uk": "Двір серед брухту.",
+        "ru": "Двор среди лома."
+      }
+    },
+    {
+      "file": "assets/scrapweld/27-bench.jpg",
+      "caption": {
+        "en": "The hero at a workbench in a rusty hut.",
+        "uk": "Герой біля верстака в іржавій будці.",
+        "ru": "Герой у верстака в ржавой будке."
+      }
+    },
+    {
+      "file": "assets/scrapweld/22-brute-kneels.jpg",
+      "caption": {
+        "en": "Up close with Rokot, the Hammer of the Arena.",
+        "uk": "Впритул до Рокота, Молота Арени.",
+        "ru": "Вплотную к Рокоту, Молоту Арены."
+      }
+    },
+    {
+      "file": "assets/scrapweld/23-bell-brute.jpg",
+      "caption": {
+        "en": "The fight begins, Rokot stands opposite.",
+        "uk": "Початок бою: Рокот навпроти.",
+        "ru": "Начало боя: Рокот напротив."
+      }
+    },
+    {
+      "file": "assets/scrapweld/24-arena-duel.jpg",
+      "caption": {
+        "en": "Fighting Kurogane: the blades meet.",
+        "uk": "Бій із Курогане: клинки зійшлися.",
+        "ru": "Бой с Курогане: клинки сошлись."
+      }
+    },
+    {
+      "file": "assets/scrapweld/25-arena-select.jpg",
+      "caption": {
+        "en": "Arena “The Crown”: choosing a weapon and an opponent.",
+        "uk": "Арена «Вінець»: вибір зброї та суперника.",
+        "ru": "Арена «Венец»: выбор оружия и противника."
       }
     },
     {
@@ -65,14 +119,6 @@
       }
     },
     {
-      "file": "assets/scrapweld/prologue-fight.jpg",
-      "caption": {
-        "en": "A fight with Rokot in the prologue. A yellow flash on the enemy means it is time to dash away.",
-        "uk": "Бій з Рокотом у пролозі. Жовтий спалах на ворогові означає, що час відскакувати.",
-        "ru": "Бой с Рокотом в прологе. Жёлтая вспышка на враге значит, что пора уходить рывком."
-      }
-    },
-    {
       "file": "assets/scrapweld/boiler-door.jpg",
       "caption": {
         "en": "A piece of the Act I world: a rusty door to the boiler room.",
@@ -81,23 +127,6 @@
       }
     }
   ],
-  "image": "assets/scrapweld/arena-rokot.jpg",
-  "tint": "#30231C",
-  "titlecard": {
-    "style": "scrap",
-    "lines": [
-      "SCRAPWELD"
-    ],
-    "sub": {
-      "en": "Vermin to Apex · Act I",
-      "uk": "Vermin to Apex · Акт I",
-      "ru": "Vermin to Apex · Акт I"
-    },
-    "tag": {
-      "en": "Tear parts out of enemies, bolt them onto yourself, change the next raid.",
-      "uk": "Видирай деталі з ворогів, прикручуй їх на себе, змінюй наступний рейд.",
-      "ru": "Вырывай детали из врагов, прикручивай их на себя, меняй следующий рейд."
-    },
-    "bg": "assets/scrapweld/arena-rokot.jpg"
-  }
+  "image": "assets/scrapweld/21-line.jpg",
+  "tint": "#30231C"
 }

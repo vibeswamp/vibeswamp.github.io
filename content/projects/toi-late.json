@@ -20,19 +20,22 @@
     "en": [
       "A night shift in a toilet room. A forecast hints at what the toilet may give back, you flush or skip, take the loot, craft and build, and then hold out through the night against rats.",
       "It mixes survival, a lottery and an RPG, with tough bosses and a little progress kept between runs.",
-      "Playable now: a three-day opening of 30 to 60 minutes that ends at a door at 03:17, with a toilet that talks, settings and saves. For now the game is in Russian only.",
+      "Playable now: a short prologue at a door at 03:16, then a three-day opening of 30 to 60 minutes that ends at the same door at 03:17. There is a toilet that talks, settings and saves. For now the game is in Russian only.",
+      "In the December builds a flush shows a prize card with a name and a number, and you either take the prize or risk it. Things lying nearby are picked up with one press, crafting shows what you can make right now, and rats come at night in waves with breaks between them.",
       "It is a graybox prototype, so a lot of the art is temporary."
     ],
     "uk": [
       "Нічна зміна в туалетній кімнаті. Прогноз підказує, що може віддати унітаз, ви змиваєте або пропускаєте, забираєте лут, майструєте й будуєте, а вночі відбиваєтеся від щурів.",
       "Тут змішані виживання, лотерея й RPG, з важкими босами й невеликим прогресом, що лишається між забігами.",
-      "Уже можна зіграти: триденний початок на 30–60 хвилин, що закінчується біля дверей о 03:17, з унітазом, який розмовляє, налаштуваннями й збереженнями. Поки гра лише російською.",
+      "Уже можна зіграти: короткий пролог біля дверей о 03:16, а за ним триденний початок на 30–60 хвилин, що закінчується біля тих самих дверей о 03:17. Є унітаз, який розмовляє, налаштування й збереження. Поки гра лише російською.",
+      "У грудневих збірках після змиву показують картку призу з назвою й номером, і приз можна забрати або ризикнути. Речі поруч збираються одним натисканням, крафт показує, що можна зробити просто зараз, а щури приходять уночі хвилями з перепочинком.",
       "Це сірий прототип: багато що в графіці тимчасове."
     ],
     "ru": [
       "Ночная смена в туалетной комнате. Прогноз подсказывает, что может отдать унитаз, вы смываете или пропускаете, забираете лут, мастерите и строите, а ночью отбиваетесь от крыс.",
       "Здесь смешаны выживание, лотерея и RPG, с тяжёлыми боссами и небольшим прогрессом, который остаётся между забегами.",
-      "Уже можно сыграть: трёхдневное начало на 30–60 минут, которое заканчивается у двери в 03:17, с говорящим унитазом, настройками и сохранениями. Пока игра только на русском.",
+      "Уже можно сыграть: короткий пролог у двери в 03:16, а за ним трёхдневное начало на 30–60 минут, которое заканчивается у той же двери в 03:17. Есть говорящий унитаз, настройки и сохранения. Пока игра только на русском.",
+      "В декабрьских сборках после смыва показывают карточку приза с именем и номером, и приз можно забрать или рискнуть. Вещи рядом собираются одним нажатием, крафт показывает, что можно сделать прямо сейчас, а крысы приходят по ночам волнами с передышкой.",
       "Это серый прототип: многое в графике временное."
     ]
   },
@@ -55,99 +58,87 @@
   },
   "gallery": [
     {
-      "file": "assets/toi-late/main-menu.jpg",
+      "file": "assets/toi-late/20-menu.jpg",
       "caption": {
-        "en": "The main menu: a service entrance, a leaking pipe and “The Last Flush”. The menu background is drawn by a neural network.",
-        "uk": "Головне меню: службовий вхід, протікаюча труба й «Останній змив». Фон меню намальований нейромережею.",
-        "ru": "Главное меню: служебный вход, текущая труба и «Последний смыв». Фон меню нарисован нейросетью."
+        "en": "The main menu. The background is drawn by a neural network.",
+        "uk": "Головне меню. Тло намальоване нейромережею.",
+        "ru": "Главное меню. Фон нарисован нейросетью."
       }
     },
     {
-      "file": "assets/toi-late/day1-forecast.jpg",
+      "file": "assets/toi-late/21-toilet-eyes.jpg",
       "caption": {
-        "en": "Day one. The forecast hints at what the next flush may bring, and the toilet has an opinion about it.",
-        "uk": "День перший. Прогноз підказує, що може дати наступний змив, а в унітаза про це своя думка.",
-        "ru": "День первый. Прогноз подсказывает, что может дать следующий смыв, а у унитаза на этот счёт своё мнение."
+        "en": "The toilet looks at you and talks.",
+        "uk": "Унітаз дивиться на вас і розмовляє.",
+        "ru": "Унитаз смотрит на вас и разговаривает."
       }
     },
     {
-      "file": "assets/toi-late/day1-starter.jpg",
+      "file": "assets/toi-late/22-clock.jpg",
       "caption": {
-        "en": "The first flush: a starter kit on the floor, bread, water and a chest blueprint.",
-        "uk": "Перший змив: стартовий набір на підлозі, хліб, вода й креслення скрині.",
-        "ru": "Первый смыв: стартовый набор на полу, хлеб, вода и чертёж сундука."
+        "en": "The clock says 03:16.",
+        "uk": "Годинник показує 03:16.",
+        "ru": "Часы показывают 03:16."
       }
     },
     {
-      "file": "assets/toi-late/day2-room.jpg",
+      "file": "assets/toi-late/23-flush.jpg",
       "caption": {
-        "en": "Day two: the room is bigger now, and the workbench is next.",
-        "uk": "День другий: кімната вже більша, далі верстак.",
-        "ru": "День второй: комната уже больше, дальше верстак."
+        "en": "The flush. You never know what comes out.",
+        "uk": "Змив. Що випаде, заздалегідь невідомо.",
+        "ru": "Смыв. Что выпадет, заранее не известно."
       }
     },
     {
-      "file": "assets/toi-late/upgrades.jpg",
+      "file": "assets/toi-late/24-craft.jpg",
       "caption": {
-        "en": "The upgrade menu with a skill tree.",
-        "uk": "Меню покращень із деревом навичок.",
-        "ru": "Меню улучшений с деревом навыков."
+        "en": "The workbench and the list of what you can build.",
+        "uk": "Верстак і список того, що можна зібрати.",
+        "ru": "Верстак и список того, что можно собрать."
       }
     },
     {
-      "file": "assets/toi-late/workbench-craft.jpg",
+      "file": "assets/toi-late/25-moon-water.jpg",
       "caption": {
-        "en": "Crafting at the workbench from what the toilet gave.",
-        "uk": "Крафт на верстаку з того, що віддав унітаз.",
-        "ru": "Крафт на верстаке из того, что отдал унитаз."
+        "en": "A rare prize: moon water.",
+        "uk": "Випав рідкісний приз: місячна вода.",
+        "ru": "Выпал редкий приз: лунная вода."
       }
     },
     {
-      "file": "assets/toi-late/generator.jpg",
+      "file": "assets/toi-late/26-capsule.jpg",
       "caption": {
-        "en": "A light generator: one turn of the crank gives 60 seconds of light.",
-        "uk": "Генератор світла: один оберт рукоятки дає 60 секунд світла.",
-        "ru": "Генератор света: один оборот рукоятки даёт 60 секунд света."
+        "en": "A pneumatic mail capsule. There is one more in there.",
+        "uk": "Капсула пневмопошти. Там ще одна.",
+        "ru": "Капсула пневмопочты. Там ещё одна."
       }
     },
     {
-      "file": "assets/toi-late/day3-evening.jpg",
+      "file": "assets/toi-late/27-night.jpg",
       "caption": {
-        "en": "Day three, evening: the workbench is built, a spear in hand.",
-        "uk": "День третій, вечір: верстак зібрано, у руці спис.",
-        "ru": "День третий, вечер: верстак собран, в руке копьё."
-      }
-    },
-    {
-      "file": "assets/toi-late/night2.jpg",
-      "caption": {
-        "en": "Night two begins: “Hear the scratching? Keep your weapon close.”",
-        "uk": "Починається друга ніч: «Чуєш, як шкрябається? Тримай зброю під рукою».",
-        "ru": "Начинается вторая ночь: «Слышишь, как скребутся? Держи оружие под рукой»."
-      }
-    },
-    {
-      "file": "assets/toi-late/night3-rats.jpg",
-      "caption": {
-        "en": "Night three: hold out against the rats until morning. The only weapon so far is a wooden spear.",
-        "uk": "Ніч третя: протриматися проти щурів до ранку. Зі зброї поки лише дерев'яний спис.",
-        "ru": "Ночь третья: продержаться против крыс до утра. Из оружия пока только деревянное копьё."
-      }
-    },
-    {
-      "file": "assets/toi-late/room-wide.jpg",
-      "caption": {
-        "en": "The whole room. It is a graybox prototype, so a lot of the art is temporary.",
-        "uk": "Уся кімната. Це сірий прототип: багато що в графіці тимчасове.",
-        "ru": "Вся комната. Это серый прототип: многое в графике временное."
+        "en": "Night 1 of 3.",
+        "uk": "Ніч 1 з 3.",
+        "ru": "Ночь 1 из 3."
       }
     }
   ],
-  "image": "assets/toi-late/main-menu.jpg",
+  "image": "assets/toi-late/20-menu.jpg",
   "tint": "#222A26",
   "version": {
-    "en": "0.9.7, prototype",
-    "uk": "0.9.7, прототип",
-    "ru": "0.9.7, прототип"
+    "en": "0.9.10, playtest build",
+    "uk": "0.9.10, плейтест",
+    "ru": "0.9.10, плейтест"
+  },
+  "trailer": {
+    "file": "assets/toi-late/trailer.mp4",
+    "poster": "assets/toi-late/trailer.jpg",
+    "loop": "assets/toi-late/trailer-loop.mp4",
+    "seconds": 32,
+    "date": "2026-12-24",
+    "caption": {
+      "en": "Filmed in build 0.9.10. Music: “Смена без выхода”, Toi-Late × Suno.",
+      "uk": "Знято у збірці 0.9.10. Музика: «Смена без выхода», Toi-Late × Suno.",
+      "ru": "Снято в сборке 0.9.10. Музыка: «Смена без выхода», Toi-Late × Suno."
+    }
   }
 }

@@ -8,7 +8,7 @@
     "uk": "Власна гра, Godot",
     "ru": "Собственная игра, Godot"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
@@ -19,18 +19,69 @@
   "details": {
     "en": [
       "You walk, fight, eat or starve, learn moves from beasts, a swordsman or found pages, and return to the tavern. The first part leads through Goldwood to the tavern, an altar of an ancient oak and a fight with a Titan.",
-      "The first loop through Goldwood works, with a new interface and a small side story. A demo for other players still needs work."
+      "The first loop through Goldwood works. December added a sword lesson with the veteran by the tavern, resting at a campfire, and clothes and hair for the heroine, and the game itself moved to Godot 4.8.",
+      "The Titan is a stand-in for now, its look is still being made. A demo for other players also needs work."
     ],
     "uk": [
       "Ви йдете, б'єтеся, їсте або голодуєте, вчите прийоми у звірів, мечника чи зі знайдених сторінок і повертаєтеся до таверни. Перша частина веде крізь Золотолісся до таверни, вівтаря стародавнього дуба й бою з Титаном.",
-      "Перше коло через Золотолісся працює, є новий інтерфейс і невелика побічна історія. Демо для інших гравців ще потребує роботи."
+      "Перше коло через Золотолісся працює. У грудні додалися урок меча у ветерана біля таверни, відпочинок біля вогнища, одяг і зачіски героїні, а сама гра переїхала на Godot 4.8.",
+      "Титан поки тимчасова фігура, його вигляд ще робимо. Демо для інших гравців теж потребує роботи."
     ],
     "ru": [
       "Вы идёте, сражаетесь, едите или голодаете, учите приёмы у зверей, мечника или из найденных страниц и возвращаетесь в таверну. Первая часть ведёт через Золотолесье к таверне, алтарю древнего дуба и бою с Титаном.",
-      "Первый круг через Золотолесье работает, есть новый интерфейс и небольшая побочная история. Демо для других игроков ещё требует работы."
+      "Первый круг через Золотолесье работает. В декабре добавились урок меча у ветерана возле таверны, отдых у костра, одежда и причёски героини, а сама игра переехала на Godot 4.8.",
+      "Титан пока временная фигура, его облик ещё делаем. Демо для других игроков тоже требует работы."
     ]
   },
   "gallery": [
+    {
+      "file": "assets/voxelheim/21-world.jpg",
+      "caption": {
+        "en": "The road to the tavern.",
+        "uk": "Дорога до таверни.",
+        "ru": "Дорога к таверне."
+      }
+    },
+    {
+      "file": "assets/voxelheim/23-horizon-w.jpg",
+      "caption": {
+        "en": "The tavern “At the Ashen Pot”.",
+        "uk": "Таверна «У Пепельного Котелка».",
+        "ru": "Таверна «У Пепельного Котелка»."
+      }
+    },
+    {
+      "file": "assets/voxelheim/20-sword-lesson.jpg",
+      "caption": {
+        "en": "A sword lesson with the veteran.",
+        "uk": "Урок меча у ветерана.",
+        "ru": "Урок меча у ветерана."
+      }
+    },
+    {
+      "file": "assets/voxelheim/24-horizon-n.jpg",
+      "caption": {
+        "en": "A cart by the road and a boar.",
+        "uk": "Віз біля дороги й вепр.",
+        "ru": "Телега у дороги и вепрь."
+      }
+    },
+    {
+      "file": "assets/voxelheim/25-horizon-e.jpg",
+      "caption": {
+        "en": "A meadow and a pink tree.",
+        "uk": "Луг і рожеве дерево.",
+        "ru": "Луг и розовое дерево."
+      }
+    },
+    {
+      "file": "assets/voxelheim/26-from-above.jpg",
+      "caption": {
+        "en": "The tavern, the paths and the pond from above.",
+        "uk": "Таверна, стежки й ставок згори.",
+        "ru": "Таверна, тропы и пруд сверху."
+      }
+    },
     {
       "file": "assets/voxelheim/goldwood.jpg",
       "caption": {
@@ -48,23 +99,5 @@
       }
     }
   ],
-  "image": "assets/voxelheim/goldwood.jpg",
-  "titlecard": {
-    "style": "vox",
-    "over": {
-      "en": "Goldwood",
-      "uk": "Золотолісся",
-      "ru": "Золотолесье"
-    },
-    "lines": [
-      "Chronicles of Voxelheim"
-    ],
-    "rule": true,
-    "tag": {
-      "en": "A ragged wanderer with a rusty sword, an empty stomach and a long road.",
-      "uk": "Обідраний мандрівник з іржавим мечем, порожнім шлунком і довгою дорогою.",
-      "ru": "Оборванный странник с ржавым мечом, пустым желудком и долгой дорогой."
-    },
-    "bg": "assets/voxelheim/goldwood.jpg"
-  }
+  "image": "assets/voxelheim/21-world.jpg"
 }

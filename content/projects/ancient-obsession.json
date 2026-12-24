@@ -59,6 +59,22 @@
       }
     },
     {
+      "file": "assets/ancient-obsession/20-build.jpg",
+      "caption": {
+        "en": "An obsessed colonist works on the wreck.",
+        "uk": "Одержимий колоніст працює над уламком.",
+        "ru": "Одержимый колонист работает над обломком."
+      }
+    },
+    {
+      "file": "assets/ancient-obsession/21-talk.jpg",
+      "caption": {
+        "en": "A friend comes over to talk, a cat sits nearby.",
+        "uk": "Друг приходить поговорити, поруч кішка.",
+        "ru": "Друг приходит поговорить, рядом кошка."
+      }
+    },
+    {
       "file": "assets/ancient-obsession/story.jpg",
       "caption": {
         "en": "How it goes: a colonist gets stuck on a wreck, asks for parts and turns it into a legend.",
@@ -67,5 +83,17 @@
       }
     }
   ],
-  "image": "assets/ancient-obsession/legend-ingame.jpg"
+  "image": "assets/ancient-obsession/legend-ingame.jpg",
+  "trailer": {
+    "file": "assets/ancient-obsession/trailer.mp4",
+    "poster": "assets/ancient-obsession/trailer.jpg",
+    "loop": "assets/ancient-obsession/trailer-loop.mp4",
+    "seconds": 20,
+    "date": "2026-12-24",
+    "caption": {
+      "en": "Filmed in RimWorld with the mod. Music: “Vanished Observer”, KFSOS × Suno.",
+      "uk": "Знято в RimWorld із модом. Музика: «Vanished Observer», KFSOS × Suno.",
+      "ru": "Снято в RimWorld с модом. Музыка: «Vanished Observer», KFSOS × Suno."
+    }
+  }
 }

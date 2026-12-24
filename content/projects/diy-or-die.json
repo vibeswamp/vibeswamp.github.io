@@ -8,23 +8,26 @@
     "uk": "Власна гра, Unreal Engine",
     "ru": "Собственная игра, Unreal Engine"
   },
-  "status": "onhold",
+  "status": "inprogress",
   "page": true,
   "platforms": [],
   "summary": {
-    "en": "A VibeCorp arena: explore, loot, build weapons and fight in turn-based clashes.",
-    "ru": "Арена VibeCorp: исследование, добыча, сборка оружия и пошаговые столкновения.",
-    "uk": "Арена VibeCorp: дослідження, видобуток, збирання зброї й покрокові сутички."
+    "en": "A turn-based board game about a shift at VibeCorp: roll the die, pick a path, build weapons and get in your colleagues' way.",
+    "uk": "Покрокова настільна гра про зміну у VibeCorp: кидаєте кубик, обираєте дорогу, збираєте зброю й заважаєте колегам.",
+    "ru": "Пошаговая настольная игра про смену в VibeCorp: бросаете кубик, выбираете дорогу, собираете оружие и мешаете коллегам."
   },
   "details": {
     "en": [
-      "The field is flat: 126 walkable cells in six connected sectors. Three arena themes, war fog and protected exits from the base are on by default. The rules, crafting and VibeCorp satire are our own. Unreal Engine 5.8, version 0.5.0, keyboard and mouse."
-    ],
-    "ru": [
-      "Поле плоское: 126 проходимых клеток в шести связанных секторах. Три темы арен, туман войны и защищённые выходы из базы включены по умолчанию. Правила, крафт и сатира VibeCorp свои. Unreal Engine 5.8, версия 0.5.0, клавиатура и мышь."
+      "In December it became a board game. The “Dump Mountain” board has 56 spaces, forks, two lifts and a chute, and every space is a place of its own. You win with three knockouts, or with the most vibe over the shift, and a shift lasts 15 minutes.",
+      "The staff roles and the workshop have stayed. Unreal Engine 5.9. The look of the board is still being made, so the pictures on this page are from the earlier arena version."
     ],
     "uk": [
-      "Поле пласке: 126 прохідних клітинок у шести пов’язаних секторах. Три теми арен, туман війни й захищені виходи з бази ввімкнені за замовчуванням. Правила, крафт і сатира VibeCorp власні. Unreal Engine 5.8, версія 0.5.0, клавіатура й миша."
+      "У грудні гра стала настільною. На полі «Звалище-гора» 56 клітинок, розвилки, два ліфти й жолоб, і кожна клітинка — окреме місце. Перемагає той, хто першим тричі вирубить суперників або набере найбільше вайбу за зміну, а зміна триває 15 хвилин.",
+      "Ролі співробітників і майстерня залишилися. Unreal Engine 5.9. Вигляд поля ще робимо, тому кадри на цій сторінці поки від попередньої версії з ареною."
+    ],
+    "ru": [
+      "В декабре игра стала настольной. На поле «Свалка-гора» 56 клеток, развилки, два лифта и жёлоб, и каждая клетка — отдельное место. Побеждает тот, кто первым трижды вырубит соперников или наберёт больше всех вайба за смену, а смена длится 15 минут.",
+      "Роли сотрудников и мастерская остались. Unreal Engine 5.9. Вид поля ещё делаем, поэтому кадры на этой странице пока от прежней версии с ареной."
     ]
   },
   "image": "assets/diy-or-die/01-vibehud1080.jpg",
@@ -32,33 +35,33 @@
     {
       "file": "assets/diy-or-die/01-vibehud1080.jpg",
       "caption": {
-        "en": "A shift on the arena: four employees, the grid of cells and the action log on the right.",
-        "uk": "Зміна на арені: четверо співробітників, поле з клітинок і журнал дій праворуч.",
-        "ru": "Смена на арене: четыре сотрудника, поле из клеток и журнал действий справа."
+        "en": "The earlier version: four staff members on the arena and the action log on the right.",
+        "uk": "Попередня версія: четверо співробітників на арені й журнал дій праворуч.",
+        "ru": "Прежняя версия: четыре сотрудника на арене и журнал действий справа."
       }
     },
     {
       "file": "assets/diy-or-die/02-evolutionworkshop1080.jpg",
       "caption": {
-        "en": "The VibeCorp workshop: a weapon is built from a frame, a core and a modifier.",
-        "uk": "Майстерня VibeCorp: зброю збирають із каркаса, ядра й модифікатора.",
-        "ru": "Мастерская VibeCorp: оружие собирается из каркаса, ядра и модификатора."
+        "en": "The earlier version: the workshop, where a weapon is built from a frame, a core and a modifier.",
+        "uk": "Попередня версія: майстерня, де зброю збирають із каркаса, ядра й модифікатора.",
+        "ru": "Прежняя версия: мастерская, где оружие собирают из каркаса, ядра и модификатора."
       }
     },
     {
       "file": "assets/diy-or-die/03-landscape1080.jpg",
       "caption": {
-        "en": "Before a shift everyone picks a role: intern, courier, engineer or optimizer.",
-        "uk": "Перед зміною кожен обирає роль: стажер, кур’єр, інженер чи оптимізатор.",
-        "ru": "Перед сменой каждый выбирает роль: стажёр, курьер, инженер или оптимизатор."
+        "en": "The earlier version: picking a role before the shift.",
+        "uk": "Попередня версія: вибір ролі перед зміною.",
+        "ru": "Прежняя версия: выбор роли перед сменой."
       }
     },
     {
       "file": "assets/diy-or-die/04-hud-final-1080.jpg",
       "caption": {
-        "en": "The arena field: cells, fog of war and a danger zone card on the right.",
-        "uk": "Поле арени: клітинки, туман війни й картка небезпечної зони праворуч.",
-        "ru": "Поле арены: клетки, туман войны и карточка опасной зоны справа."
+        "en": "The earlier version: the arena field with fog of war.",
+        "uk": "Попередня версія: поле арени з туманом війни.",
+        "ru": "Прежняя версия: поле арены с туманом войны."
       }
     }
   ]
