@@ -40,25 +40,41 @@
     {
       "file": "assets/soul-of-street/01-title-menu.jpg",
       "caption": {
-        "en": "The title screen: “The lights in the district went out. Depot 09 asks you to come in person.”",
-        "uk": "Титульний екран: «Світло в районі згасло. Депо 09 просить прийти особисто».",
-        "ru": "Титульный экран: «Свет в районе погас. Депо 09 просит прийти лично»."
+        "en": "The title screen: “The lights in the district went out. Depot 09 asks you to come in person.” The background was drawn by a neural network.",
+        "uk": "Титульний екран: «Світло в районі згасло. Депо 09 просить прийти особисто». Тло намальоване нейромережею.",
+        "ru": "Титульный экран: «Свет в районе погас. Депо 09 просит прийти лично». Фон нарисован нейросетью."
       }
     },
     {
-      "file": "assets/soul-of-street/02-street-wave.jpg",
+      "file": "assets/soul-of-street/09-clinic.jpg",
       "caption": {
-        "en": "The street, wave 1 of 2: Ray by the shawarma stand and the pharmacy, two men walk up. A frame from before the December fighting rework.",
-        "uk": "Вулиця, хвиля 1 з 2: Рей біля шаурми й аптеки, підходять двоє. Кадр до грудневої переробки бою.",
-        "ru": "Улица, волна 1 из 2: Рэй у шаурмы и аптеки, подходят двое. Кадр до декабрьской переделки боя."
+        "en": "The clinic on Solyana Street, where the night begins: Ray bandages a neighbour.",
+        "uk": "Травмпункт на Соляній, звідси починається ніч: Рей накладає пов’язку сусідові.",
+        "ru": "Травмпункт на Соляной, отсюда начинается ночь: Рэй накладывает повязку соседу."
       }
     },
     {
-      "file": "assets/soul-of-street/03-boss-coop.jpg",
+      "file": "assets/soul-of-street/10-jab.jpg",
       "caption": {
-        "en": "Two players against the Foreman: “Now I do the work, not you”. A frame from before the December fighting rework.",
-        "uk": "Удвох проти Бригадира: «Тепер я працюю, а не ви». Кадр до грудневої переробки бою.",
-        "ru": "Вдвоём против Бригадира: «Теперь я работаю, а не вы». Кадр до декабрьской переделки боя."
+        "en": "A punch lands. The fight in its December version: the camera is at the side and closer.",
+        "uk": "Прямий удар дійшов. Бій у грудневому вигляді: камера збоку й ближче.",
+        "ru": "Прямой удар дошёл. Бой в декабрьском виде: камера сбоку и ближе."
+      }
+    },
+    {
+      "file": "assets/soul-of-street/11-street-crowd.jpg",
+      "caption": {
+        "en": "A brawl by the pharmacy and the shawarma stand: Ray kicks, ten hits in a row so far.",
+        "uk": "Бійка біля аптеки й шаурми: Рей б’є ногою, у серії вже десять ударів.",
+        "ru": "Драка у аптеки и шаурмы: Рэй бьёт ногой, в серии уже десять ударов."
+      }
+    },
+    {
+      "file": "assets/soul-of-street/12-boss-kick.jpg",
+      "caption": {
+        "en": "The Foreman kicks hard. Ray is already on the ground.",
+        "uk": "Бригадир б’є ногою. Рей уже на землі.",
+        "ru": "Бригадир бьёт ногой. Рэй уже на земле."
       }
     },
     {
@@ -86,5 +102,17 @@
       }
     }
   ],
-  "image": "assets/soul-of-street/01-title-menu.jpg"
+  "image": "assets/soul-of-street/01-title-menu.jpg",
+  "trailer": {
+    "file": "assets/soul-of-street/trailer.mp4",
+    "poster": "assets/soul-of-street/trailer.jpg",
+    "loop": "assets/soul-of-street/trailer-loop.mp4",
+    "seconds": 24,
+    "date": "2026-12-25",
+    "caption": {
+      "en": "Filmed in the current build in December. The title screen background was drawn by a neural network. Music: “Street”, Soul of Street.",
+      "uk": "Знято в поточній збірці у грудні. Тло титульного екрана намальоване нейромережею. Музика: «Вулиця», Soul of Street.",
+      "ru": "Снято в текущей сборке в декабре. Фон титульного экрана нарисован нейросетью. Музыка: «Улица», Soul of Street."
+    }
+  }
 }
